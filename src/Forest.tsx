@@ -141,7 +141,7 @@ const Parcel = memo(function Parcel({
       type="button"
       disabled={!tap}
       onClick={() => tap?.(i)}
-      aria-label={`Parcel ${i + 1}, ${age ? "already harvested" : trees + " trees" + (wait ? ", blocked for " + wait + " periods" : "")}`}
+      aria-label={`Parcel ${i + 1}, ${age ? "already harvested" : trees + (trees === 1 ? " tree" : " trees") + (wait ? ", blocked for " + wait + (wait === 1 ? " year" : " years") : "")}`}
       aria-pressed={chosen}
       className={`tile tone${(i * 13) % 5} ${age ? "old" : wait ? "wait" : ""} ${chosen ? (review ? "marked" : "cut") : ""} ${bad ? "bad" : ""}`}
     >
@@ -154,10 +154,7 @@ const Parcel = memo(function Parcel({
             style={{
               left: x + "%",
               top: y + "%",
-              width:
-                (age
-                  ? Math.min(31, 8 + age * 7)
-                  : [0, 51, 39, 35, 34, 29][trees] + v * 0.3) + "%",
+              width: (age ? Math.min(23, 8 + age * 5) : 31) + "%",
               transform: `translate(-50%,-50%) rotate(${v - 5}deg)`,
               filter: v < 4 ? "hue-rotate(-12deg) brightness(1.09)" : undefined,
             }}
@@ -243,9 +240,9 @@ export function Help() {
   return (
     <>
       <h2>How to play</h2>
-      <p>Harvest as many trees as possible in 6 periods.</p>
+      <p>Harvest as many trees as possible in 6 years.</p>
       <p>Tap to harvest. Tap again to undo.</p>
-      <p>Trees grow by one each period, up to five.</p>
+      <p>Trees grow by one each year, up to five.</p>
       <p>Harvest up to two connected parcels at once.</p>
       {[
         ["XX", "Allowed"],
@@ -267,7 +264,7 @@ export function Help() {
           <span>{label}</span>
         </div>
       ))}
-      <p>Neighboring parcels must wait two periods.</p>
+      <p>Neighboring parcels must wait two years.</p>
       <p>Each parcel can only be harvested once.</p>
       <p>Diagonal parcels are not connected.</p>
     </>

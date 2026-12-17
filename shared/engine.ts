@@ -59,13 +59,13 @@ export function engine(
       return bad(
         cell.wait + s.t > c.periods
           ? "Unavailable for the rest of the game."
-          : `Available in Period ${cell.wait + s.t}.`,
+          : `Available in Year ${cell.wait + s.t}.`,
       );
     if (
       c.maxParcelsPerPeriod !== null &&
       selected.length >= c.maxParcelsPerPeriod
     )
-      return bad("Period limit reached.");
+      return bad("Year limit reached.");
     const group = new Set([i]);
     for (const k of group)
       for (const j of graph[k]) if (selected.includes(j)) group.add(j);
@@ -88,7 +88,7 @@ export function engine(
   function replay(plan: Plan) {
     plan.forEach((row, k) => {
       if (!validate(plan.slice(0, k), row))
-        throw Error("Illegal period " + (k + 1));
+        throw Error("Illegal year " + (k + 1));
     });
     return state(plan);
   }

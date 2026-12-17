@@ -246,18 +246,7 @@ b .pine {
   box-shadow: inset 0 0 0 2px #b08246;
 }
 .old {
-  background: #e5e6db;
-}
-.old .spot {
-  opacity: 0.52;
-  filter: grayscale(0.52) !important;
-}
-.wait {
-  background: #e0e5df;
-}
-.wait .spot {
-  filter: saturate(0.31) !important;
-  opacity: 0.72;
+  background: #e9dfc5;
 }
 .tile small {
   position: absolute;

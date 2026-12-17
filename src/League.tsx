@@ -189,14 +189,14 @@ export function Replay({
   return (
     <section className="play replay">
       <header>
-        Period {p + 1} of {plan.length}
+        Year {p + 1} of {plan.length}
         <Score n={total} />
       </header>
       <Board plan={prev} row={plan[p]} />
       <footer>
         <button
           className="soft"
-          aria-label="Previous period"
+          aria-label="Previous year"
           disabled={!p}
           onClick={() => {
             run(false);
@@ -207,7 +207,7 @@ export function Replay({
         </button>
         <span>+{total - rules.state(prev).score} trees</span>
         <button
-          aria-label="Next period"
+          aria-label="Next year"
           disabled={p === plan.length - 1}
           onClick={() => {
             run(false);
