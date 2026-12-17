@@ -45,7 +45,7 @@ test("play, recover, finish, review, project and decode QR", async ({
   await page.getByPlaceholder("Your name").fill("Simone");
   await btn("Play").click();
   const tile = (i: number) => page.locator(".board button").nth(i);
-  await expect(page.locator("header")).toContainText("Year 1 of 7");
+  await expect(page.locator("header")).toContainText("Period 1 of 7");
   const widths = await page
     .locator(".board .spot")
     .evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).width));
@@ -62,14 +62,14 @@ test("play, recover, finish, review, project and decode QR", async ({
   await page.reload();
   await expect(tile(0)).toHaveClass(/cut/);
   await page.route("**/periods", (r) => r.abort(), { times: 1 });
-  await btn("Next year").click();
+  await btn("Next period").click();
   await expect(page.getByRole("status")).toContainText("Connection");
-  await btn("Next year").click();
+  await btn("Next period").click();
   await expect(tile(1).locator(".spot")).toHaveCount(5);
   await expect.poll(ground).toBe(initialGreen);
   await expect(tile(1).locator(".spot").first()).toHaveCSS("opacity", "1");
   await page.waitForTimeout(350);
-  await page.screenshot({ path: "test-results/year-two.png" });
+  await page.screenshot({ path: "test-results/period-two.png" });
   await tile(1).click();
   await expect(tile(1)).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".score")).toHaveText("10");
@@ -79,18 +79,18 @@ test("play, recover, finish, review, project and decode QR", async ({
   await page.reload();
   await expect(tile(0).locator("ellipse")).toHaveCount(5);
   await expect(tile(1)).toHaveClass(/cut/);
-  await btn("Next year").click();
+  await btn("Next period").click();
   for (let t = 3; t <= C.periods; t++) {
-    await expect(page.locator("header")).toContainText("Year " + t);
+    await expect(page.locator("header")).toContainText("Period " + t);
     await expect(page.locator(".board small")).toHaveCount(0);
     if (t === 3) {
       await expect(tile(0)).toHaveClass(/regrown/);
       await expect(tile(0).locator(".pine")).toHaveCount(1);
       await expect(tile(1).locator("ellipse")).toHaveCount(5);
       await page.waitForTimeout(350);
-      await page.screenshot({ path: "test-results/year-three.png" });
+      await page.screenshot({ path: "test-results/period-three.png" });
       await tile(0).click();
-      await expect(page.getByRole("status")).toContainText("Ready in Year 4");
+      await expect(page.getByRole("status")).toContainText("Ready in Period 4");
       await tile(2).click();
       await expect(tile(2)).toHaveClass(/cut/);
       await btn("Undo").click();
@@ -101,10 +101,10 @@ test("play, recover, finish, review, project and decode QR", async ({
       await expect(tile(0).locator(".pine")).toHaveCount(1);
       await tile(0).click();
       await expect(page.locator(".score")).toHaveText(t === 4 ? "11" : "12");
-      await btn(t === 4 ? "Next year" : "Finish").click();
+      await btn(t === 4 ? "Next period" : "Finish").click();
       continue;
     }
-    await btn(t === C.periods ? "Finish" : "Next year").click();
+    await btn(t === C.periods ? "Finish" : "Next period").click();
     await btn("Skip").click();
   }
   await expect(page.locator(".ranks")).toContainText("#");
@@ -112,9 +112,9 @@ test("play, recover, finish, review, project and decode QR", async ({
   await expect(page.locator(".score")).toHaveText("12");
   await btn("Review strategy").click();
   await expect(page.locator(".marked")).toHaveCount(1);
-  await btn("Next year").click();
+  await btn("Next period").click();
   await expect(tile(0)).toHaveClass(/old/);
-  await btn("Next year").click();
+  await btn("Next period").click();
   await expect(tile(0)).toHaveClass(/regrown/);
   await btn("Back to results").click();
   await btn("Leaderboard").click();

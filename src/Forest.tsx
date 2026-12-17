@@ -239,9 +239,9 @@ export function Help() {
   return (
     <>
       <h2>How to play</h2>
-      <p>Harvest as many trees as possible in {C.periods} years.</p>
+      <p>Harvest as many trees as possible in {C.periods} periods.</p>
       <p>Tap to harvest. Tap again to undo.</p>
-      <p>Trees grow by one each year, up to five.</p>
+      <p>Trees grow by one each period, up to five.</p>
       <p>At most two connected parcels can have stumps. Diagonals count.</p>
       {[
         ["XX", "Allowed"],
@@ -263,16 +263,16 @@ export function Help() {
           <span>{label}</span>
         </div>
       ))}
-      <p>Last year’s stumps still count.</p>
+      <p>Stumps from the previous period still count.</p>
       <div className="example">
         <Parcel i={0} trees={4} chosen />
         <Parcel i={0} trees={4} age={1} />
         <Parcel i={0} trees={1} age={2} />
         <Parcel i={0} trees={1} />
-        <span>Years 1–4</span>
+        <span>Periods 1–4</span>
       </div>
       <p>
-        Cut in Year 1? A sapling appears in Year 3. Harvest it from Year 4 or
+        Cut in Period 1? A sapling appears in Period 3. Harvest it from Period 4 or
         let it grow.
       </p>
     </>

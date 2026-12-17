@@ -212,7 +212,7 @@ function App() {
       ) : (
         <section className="play">
           <header>
-            Year {t} of {C.periods}
+            Period {t} of {C.periods}
             <Score
               n={score + row.reduce((sum, i) => sum + cells[i].trees, 0)}
             />
@@ -231,7 +231,7 @@ function App() {
               disabled={busy}
               onClick={() => (row.length ? submit() : setModal("skip"))}
             >
-              {t === C.periods ? "Finish" : "Next year"}
+              {t === C.periods ? "Finish" : "Next period"}
               <Icon id="arrow" />
             </button>
           </footer>
@@ -246,7 +246,7 @@ function App() {
             </>
           ) : (
             <>
-              <h2>Skip this year?</h2>
+              <h2>Skip this period?</h2>
               <footer>
                 <button className="soft" onClick={close}>
                   Cancel

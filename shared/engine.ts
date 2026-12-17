@@ -24,8 +24,8 @@ export function engine(
 ) {
   function value(i: number, t: number, lastCut: number) {
     const start = lastCut ? 1 : c.forest[i];
-    const years = lastCut ? Math.max(0, t - lastCut - c.reharvestAfter) : t - 1;
-    return Math.min(c.maxTrees, start + years * c.growthPerPeriod);
+    const periods = lastCut ? Math.max(0, t - lastCut - c.reharvestAfter) : t - 1;
+    return Math.min(c.maxTrees, start + periods * c.growthPerPeriod);
   }
   function state(plan: Plan) {
     const t = plan.length + 1;
@@ -63,15 +63,15 @@ export function engine(
       return bad(
         ready > c.periods
           ? "Unavailable for the rest of the game."
-          : `Ready in Year ${ready}.`,
+          : `Ready in Period ${ready}.`,
       );
     }
     if (
       c.maxParcelsPerPeriod !== null &&
       selected.length >= c.maxParcelsPerPeriod
     )
-      return bad("Year limit reached.");
-    // Current cuts and last year's stumps form one connected-area constraint.
+      return bad("Period limit reached.");
+    // Current cuts and the previous period's stumps form one connected-area constraint.
     const group = new Set([i]);
     for (const k of group)
       for (const j of graph[k]) {
@@ -98,7 +98,7 @@ export function engine(
   function replay(plan: Plan) {
     plan.forEach((row, k) => {
       if (!validate(plan.slice(0, k), row))
-        throw Error("Illegal year " + (k + 1));
+        throw Error("Illegal period " + (k + 1));
     });
     return state(plan);
   }
