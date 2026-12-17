@@ -248,13 +248,11 @@ b .pine {
 .old {
   background: #e9dfc5;
 }
-.cleared {
-  background: #e2ebcc;
+.regrown {
+  background: #e7f2db;
 }
-.grass {
-  width: 100%;
-  color: #97b574;
-  animation: enter 0.25s ease-out;
+.regrown .pine {
+  filter: brightness(1.28) saturate(.78) hue-rotate(-12deg);
 }
 .tile b {
   position: absolute;

@@ -35,12 +35,6 @@ export function engine(
     const cells = c.forest.map((_, i) => ({
       trees: value(i, cut[i] || t),
       age: cut[i] ? t - cut[i] : 0,
-      wait: Math.max(
-        0,
-        ...graph[i].map((j) =>
-          cut[j] ? cut[j] + c.greenUpDuration + 1 - t : 0,
-        ),
-      ),
     }));
     return { cells, t, score };
   }
@@ -55,20 +49,19 @@ export function engine(
     )
       return bad("Invalid selection.");
     if (cell.age) return bad("Already harvested.");
-    if (cell.wait)
-      return bad(
-        cell.wait + s.t > c.periods
-          ? "Unavailable for the rest of the game."
-          : `Available in Year ${cell.wait + s.t}.`,
-      );
     if (
       c.maxParcelsPerPeriod !== null &&
       selected.length >= c.maxParcelsPerPeriod
     )
       return bad("Year limit reached.");
+    // Current cuts and last year's stumps form one connected-area constraint.
     const group = new Set([i]);
     for (const k of group)
-      for (const j of graph[k]) if (selected.includes(j)) group.add(j);
+      for (const j of graph[k]) {
+        const age = s.cells[j].age;
+        if (selected.includes(j) || (age > 0 && age <= c.greenUpDuration))
+          group.add(j);
+      }
     if (group.size * c.parcelArea > c.maxConnectedArea)
       return bad(
         `Maximum ${Math.floor(c.maxConnectedArea / c.parcelArea)} connected parcels.`,

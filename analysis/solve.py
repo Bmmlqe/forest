@@ -28,10 +28,10 @@ for i in cells:
     model.add_at_most_one(x[i,t] for t in periods)
     neighbors = [j for j in cells if adjacent(i,j)]
     for t in periods:
+        # A parcel is active during its harvest and the following stump year.
+        window = range(max(0, t-c["greenUpDuration"]), t+1)
         for j,k in itertools.combinations(neighbors,2):
-            model.add(x[i,t]+x[j,t]+x[k,t]<=2)
-        for j in neighbors:
-            model.add_at_most_one([x[i,t]]+[x[j,s] for s in periods if t<s<=t+c["greenUpDuration"]])
+            model.add(sum(x[a,s] for a in (i,j,k) for s in window) <= 2)
 if c["maxParcelsPerPeriod"] is not None:
     for t in periods:
         model.add(sum(x[i,t] for i in cells)<=c["maxParcelsPerPeriod"])

@@ -119,7 +119,6 @@ const spots = [
 const Parcel = memo(function Parcel({
   i,
   trees,
-  wait = 0,
   age = 0,
   chosen = false,
   bad = false,
@@ -128,7 +127,6 @@ const Parcel = memo(function Parcel({
 }: {
   i: number;
   trees: number;
-  wait?: number;
   age?: number;
   chosen?: boolean;
   bad?: boolean;
@@ -137,30 +135,17 @@ const Parcel = memo(function Parcel({
 }) {
   const cut = chosen && !review;
   const stumps = cut || (age > 0 && age <= C.greenUpDuration);
-  const cleared = age > C.greenUpDuration;
+  const regrown = age > C.greenUpDuration;
   return (
     <button
       type="button"
       disabled={!tap}
       onClick={() => tap?.(i)}
-      aria-label={`Parcel ${i + 1}, ${age ? "already harvested" : trees + (trees === 1 ? " tree" : " trees") + (wait ? ", blocked for " + wait + (wait === 1 ? " year" : " years") : "")}`}
+      aria-label={`Parcel ${i + 1}, ${regrown ? "saplings, already harvested" : age ? "stumps, already harvested" : trees + (trees === 1 ? " tree" : " trees")}`}
       aria-pressed={chosen}
-      className={`tile tone${(i * 13) % 5} ${cleared ? "cleared" : age ? "old" : wait ? "wait" : ""} ${chosen ? (review ? "marked" : "cut") : ""} ${bad ? "bad" : ""}`}
+      className={`tile tone${(i * 13) % 5} ${regrown ? "regrown" : age ? "old" : ""} ${chosen ? (review ? "marked" : "cut") : ""} ${bad ? "bad" : ""}`}
     >
-      {cleared && (
-        <svg className="grass" viewBox="0 0 64 64" aria-hidden>
-          <path
-            fill="currentColor"
-            d="M12 30q-1-5-5-8 5 1 7 5 0-5 3-9l-1 9 5-3-4 6zM42 46l-4-7 6 4q0-5 3-8l-1 8 6-4-5 7z"
-          />
-          <path
-            opacity=".6"
-            fill="currentColor"
-            d="M40 19l-3-5 4 2 3-5-1 6 4-2-3 4zM21 51l-3-6 4 3 3-5-1 5 4-2-3 5z"
-          />
-        </svg>
-      )}
-      {spots[cleared ? 0 : trees].map(([x, y], j) => {
+      {spots[trees].map(([x, y], j) => {
         const v = (i * 17 + j * 7) % 11;
         return (
           <span
@@ -169,7 +154,7 @@ const Parcel = memo(function Parcel({
             style={{
               left: x + "%",
               top: y + "%",
-              width: "31%",
+              width: regrown ? "19%" : "31%",
               transform: `translate(-50%,-50%) rotate(${v - 5}deg)`,
               filter: v < 4 ? "hue-rotate(-12deg) brightness(1.09)" : undefined,
             }}
@@ -257,12 +242,13 @@ export function Help() {
       <p>Harvest as many trees as possible in {C.periods} years.</p>
       <p>Tap to harvest. Tap again to undo.</p>
       <p>Trees grow by one each year, up to five.</p>
-      <p>Harvest up to two connected parcels at once.</p>
+      <p>At most two connected parcels can have stumps.</p>
       {[
         ["XX", "Allowed"],
         ["XXX", "Blocked"],
         ["XX.XX", "Allowed"],
-        ["BAB", "Wait"],
+        ["AX", "Allowed"],
+        ["AAX", "Blocked"],
       ].map(([s, label]) => (
         <div className="example" key={s}>
           {[...s].map((a, i) => (
@@ -272,14 +258,13 @@ export function Help() {
               trees={2}
               age={+(a === "A")}
               chosen={a === "X"}
-              wait={a === "B" ? 2 : 0}
             />
           ))}
           <span>{label}</span>
         </div>
       ))}
-      <p>Stumps block neighboring parcels for the next two years.</p>
-      <p>Each parcel can only be harvested once.</p>
+      <p>Last year’s stumps still count. After that, small trees appear.</p>
+      <p>Harvest each parcel only once.</p>
       <p>Diagonal parcels are not connected.</p>
     </>
   );

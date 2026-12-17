@@ -31,7 +31,7 @@ function simulate(forest: number[], capacity: number | null, strategy: string) {
     const s = r.state(plan);
     const open = forest.map((_, i) => i).filter((i) => !r.issue(s, [], i));
     idle += Number(!open.length);
-    unavailable += s.cells.filter((c) => !c.age && c.wait).length;
+    unavailable += s.cells.filter((c) => !c.age).length - open.length;
     const pick = (ids: number[]) => {
       const row: number[] = [];
       for (const i of ids) if (!r.issue(s, row, i)) row.push(i);
