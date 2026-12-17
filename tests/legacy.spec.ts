@@ -90,7 +90,7 @@ test("play, recover, finish, review, project and decode QR", async ({
   await expect(page.locator(".mine")).toContainText("Simone");
   await btn("All time").click();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await btn("Present").click();
+  await btn("QR code").click();
   const png = PNG.sync.read(await page.locator("aside svg").screenshot());
   expect(
     jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data,

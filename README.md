@@ -6,7 +6,7 @@ How many trees can you harvest on a 7 × 7 grid in three periods? Tap parcels to
 
 ## Run a class
 
-1. On the projector, open [the live leaderboard](https://forest.maxgssns.workers.dev/score) directly at `/score`, even during a game. **Back** and **Play** return to the game without clearing your selections. Choose **Present → Last hour** to show the QR code. Choose **Fullscreen** if supported. Escape or **Exit fullscreen** leaves fullscreen.
+1. On the projector, open [the live leaderboard](https://forest.maxgssns.workers.dev/score) directly at `/score`, even during a game. **Back** and **Play** return to the game without clearing your selections. Choose **QR code** to display the game link alongside the live scores. Choose **Fullscreen** if supported. Escape or **Exit fullscreen** leaves fullscreen.
 2. Students scan the locally generated QR code. It points to the origin currently displaying the presentation, so use the deployed HTTPS address. Ask students to use nicknames suitable for public display and keep the same browser and device.
 3. The projection shows the top ten. The regular board starts with twenty and includes the viewer's personal rank. Visible boards refresh every ten seconds. Last hour rolls continuously and includes any visitors to this scenario during that time. There is no separate class roster.
 4. After the competition, students can review their own strategy. Gold ground marks the harvest for the displayed period. The trees show its starting value. The counter shows cumulative yield.

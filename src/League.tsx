@@ -109,7 +109,7 @@ export function Leaderboard({
             )
           ) : (
             <button className="plain" onClick={() => project(true)}>
-              Present
+              QR code
             </button>
           )}
           <button

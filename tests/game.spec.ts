@@ -97,7 +97,7 @@ test("three-period game, permanent cuts, recovery, replay and public QR", async 
   await btn("Back to results").click();
   await btn("Leaderboard").click();
   await expect(page.locator(".mine")).toContainText("Caroline");
-  await btn("Present").click();
+  await btn("QR code").click();
   await page.setViewportSize({ width: 1440, height: 900 });
   const png = PNG.sync.read(await page.locator("aside svg").screenshot());
   expect(
@@ -298,7 +298,7 @@ test("the direct score page leaves an active game and its undo history intact", 
     ),
     button("All time").click(),
   ]);
-  await button("Present").click();
+  await button("QR code").click();
   const png = PNG.sync.read(await page.locator("aside svg").screenshot());
   expect(
     jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data,
