@@ -265,3 +265,54 @@ test("a failed automatic submission keeps the last draft for recovery", async ({
   await expect(page.locator(".results .score")).toHaveText(score!);
   await expect(page.locator(".results")).toHaveCSS("animation-name", "none");
 });
+
+test("the direct score page leaves an active game and its undo history intact", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByPlaceholder("Your name").fill("Alex");
+  await page.keyboard.press("Enter");
+  const tile = (i: number) => page.locator(".board button").nth(i);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await tile(0).click();
+  await button("Next period").click();
+  await expect(page.locator("header")).toContainText("Period 2");
+  await tile(1).click();
+  await expect(page.locator("header .score")).toHaveText("10");
+
+  const games: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("/api/games")) games.push(req.url());
+  });
+  const home = page.url();
+  await page.goto("/score");
+  await expect(
+    page.getByRole("heading", { name: "Leaderboard" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(button("Last hour")).toHaveAttribute("aria-pressed", "true");
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes("/api/leaderboard?window=all") && r.ok(),
+    ),
+    button("All time").click(),
+  ]);
+  await button("Present").click();
+  const png = PNG.sync.read(await page.locator("aside svg").screenshot());
+  expect(
+    jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data,
+  ).toEqual(home);
+  await button("‹ Back").click();
+  expect(games).toEqual([]);
+  await button("‹ Back").click();
+  await expect(page).toHaveURL(home);
+  await expect(page.locator("header")).toContainText("Period 2");
+  await expect(page.locator("header .score")).toHaveText("10");
+  await page.goto("/score/");
+  await button("Play").click();
+  await expect(page).toHaveURL(home);
+  await expect(page.locator("header .score")).toHaveText("10");
+  await button("Undo").click();
+  await expect(page.locator("header .score")).toHaveText("5");
+});

@@ -1,4 +1,4 @@
-import { C, rules, presenting } from "./scenario";
+import { C, rules, presenting, gameURL } from "./scenario";
 import {
   useCallback,
   useLayoutEffect,
@@ -274,4 +274,15 @@ function App() {
     </main>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+
+// The standalone leaderboard must never restore or submit an active game.
+const returnToGame = () => location.assign(gameURL);
+createRoot(document.getElementById("root")!).render(
+  location.pathname === "/score" || location.pathname === "/score/" ? (
+    <main>
+      <Leaderboard back={returnToGame} play={returnToGame} />
+    </main>
+  ) : (
+    <App />
+  ),
+);

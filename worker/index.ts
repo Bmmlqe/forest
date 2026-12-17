@@ -21,7 +21,7 @@ const digest = async (s: string) =>
   );
 async function handle(req: Request, env: Env) {
   const url = new URL(req.url);
-  if (url.pathname === "/legacy" || url.pathname === "/presenter") {
+  if (["/legacy", "/presenter", "/score", "/score/"].includes(url.pathname)) {
     if (!["GET", "HEAD"].includes(req.method)) return fail(405);
     const home = await env.ASSETS.fetch(new URL("/", url));
     const page = new Response(req.method === "HEAD" ? null : home.body, home);
