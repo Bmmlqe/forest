@@ -2,7 +2,7 @@
 
 [Play the classroom game](https://forest.maxgssns.workers.dev/)
 
-In six years, how many trees can you harvest? Tap parcels to cut them, tap again to deselect, or undo changes before confirming the year. Every player starts with the same forest. A score counts automatically when the final year is confirmed.
+How many trees can you harvest on a 7 × 7 grid in seven years? Tap parcels to cut them, tap again to deselect, or undo changes before confirming the year. Every player starts with the same forest. A score counts automatically when the final year is confirmed.
 
 ## Run a class
 
@@ -20,7 +20,7 @@ The paper studies spatial harvest scheduling under area restrictions with an eco
 
 - Every uncut parcel gains one tree each year up to five, including during cooldown.
 - A connected cut can contain at most two parcels. Only shared edges connect. Multiple separate cuts are legal.
-- Cutting in year 1 blocks uncut neighbors in years 2 and 3. They return in year 4 unless another cut extends the wait. Harvested land can regrow visually but cannot score again.
+- Cutting in year 1 blocks uncut neighbors in years 2 and 3. They return in year 4 unless another cut extends the wait. Stumps match the original cut and stay visible through both blocked years. They turn into grass in year 4. A grassy parcel cannot be harvested again. Tap a blocked neighbor for its release year.
 - An empty year is legal. Waiting increases potential yield and reduces the time available to work around restrictions.
 
 ## Local setup
@@ -51,7 +51,7 @@ Open http://localhost:8787 in a browser. Use localhost for secure cookies. This 
 
 Vite bundles only the web client. Wrangler serves its assets and the API on one Worker. No Node server is required in production. POST /api/games creates a session. GET /api/games/{id} and its /replay route return private history. POST /api/games/{id}/periods accepts a one-based year in the `period` field and an array named row of zero-based parcel indices in reading order. GET /api/leaderboard accepts window=hour or window=all and limit. POST /api/presenter requires the key.
 
-A server-issued HttpOnly Secure SameSite cookie identifies the browser. Local storage remembers the nickname, last game ID and provisional undo history. Each game stores its six small year arrays together as JSON. Conditional writes compare the previous history, so a retry of the same ordered row is safe. A conflicting submission needs a reload. Only the server calculates scores and completion times. Rankings use the highest eligible completed score per cookie, then earlier completion and game ID. Results show the player's best eligible ranks, even on a weaker replay. Nicknames need not be unique. Clearing browser data creates a new identity and loses recovery. Anonymous ranking cannot prevent new profiles or use of external solvers. Avoid personal information in nicknames. D1 retains games until the owner removes them.
+A server-issued HttpOnly Secure SameSite cookie identifies the browser. Local storage remembers the nickname, last game ID and provisional undo history. Each game stores its seven annual harvest lists together as JSON. Conditional writes compare the previous history, so a retry of the same ordered row is safe. A conflicting submission needs a reload. Only the server calculates scores and completion times. Rankings use the highest eligible completed score per cookie, then earlier completion and game ID. Results show the player's best eligible ranks, even on a weaker replay. Nicknames need not be unique. Clearing browser data creates a new identity and loses recovery. Anonymous ranking cannot prevent new profiles or use of external solvers. Avoid personal information in nicknames. D1 retains games until the owner removes them.
 
 ## Test
 
@@ -80,21 +80,21 @@ python analysis/keys.py
 
 The optional argument sets a time limit in seconds. CP-SAT uses binary x[i,t] and maximizes the sum of x[i,t] times min(initial[i]+t−1,5) for one-based t. Each parcel is used at most once. Every connected triple has a center with two neighbors, so enumerating neighbor pairs covers lines and corners. Any larger connected set contains such a triple. Both directions of each edge exclude harvests one and two years later. The same year remains eligible. A configured global limit adds one inequality per year.
 
-The ignored file `analysis/private/solution.json` contains the plan, score, upper bound, relative gap, status, elapsed seconds, parcels and per-year yields. Verification replays every row in TypeScript, checks the totals and adds the greedy score. Only OPTIMAL is labeled optimal. A time-limited feasible result is labeled best known. The chosen forest produced a proven score of **176**, with bound 176 and zero gap. Greedy scored 140, a difference of 36 trees.
+The ignored file `analysis/private/solution.json` contains the plan, score, upper bound, relative gap, status, elapsed seconds, parcels and per-year yields. Verification replays every row in TypeScript, checks the totals and adds the greedy score. Only OPTIMAL is labeled optimal. A time-limited feasible result is labeled best known. The chosen forest produced a proven score of **244**, with bound 244 and zero gap. Greedy scored 221, a difference of 23 trees.
 
 See [simulation data](analysis/balance.json). The script compares three deterministic layouts and an eight-parcel cap. Randomized policies use 100 seeded runs each. The count heuristic takes the largest of a greedy row and 32 shuffled maximal rows. Lookahead evaluates early partitions and their late complements. The blocked metric counts temporarily unavailable uncut parcels averaged over years. Idle counts years with no legal first tap.
 
 | Strategy on the selected forest | Mean score | Mean parcels | Mean idle years |
 | --- | ---: | ---: | ---: |
-| Highest value first | 140 | 32 | 4 |
-| Mature only | 135 | 27 | 1 |
-| Maximum count heuristic | 132.08 | 33.88 | 4 |
-| Skip first, then greedy | 155 | 33 | 3 |
-| Random | 96.23 | 24.38 | 0.15 |
-| Checkerboard in years 3 and 6 | 171 | 36 | 2 |
-| Partition lookahead | 172.08 | 35.99 | 2 |
+| Highest value first | 221 | 49 | 4 |
+| Mature only | 215 | 43 | 1 |
+| Maximum count heuristic | 192.07 | 49 | 4.02 |
+| Skip first, then greedy | 209 | 44 | 4 |
+| Random | 151.52 | 37.03 | 0.03 |
+| Checkerboard in years 4 and 7 | 241 | 49 | 2 |
+| Partition lookahead | 242.99 | 49 | 2 |
 
-The selected layout has a mature cluster, isolated mature parcels and young bridges. It gives mature-only players more trees than the second board and a larger observed planning advantage over mature-only play than the third. Saturating the board can force four idle years across all three layouts. A cap of eight reduced greedy idle years to two but added a rule and reduced greedy yield to 132. The default keeps unlimited capacity for simplicity. The cap is worth trying for a class focused on resource limits. The two-round heuristics are designed for unlimited capacity.
+The forest-v2 layout extends the original forest with a seventh row and column. The partition heuristic reached 243 here and 244 on both shuffled layouts. Greedy harvesting can force four idle years across all three layouts. A cap of eight eliminated greedy idle years on the selected board and reduced greedy yield to 219. The default keeps unlimited capacity for simplicity. The two-round heuristics are designed for unlimited capacity.
 
 Edit `shared/config.json` to change the forest or rules. Keep the row-major array length equal to rows times columns. Bump scenarioVersion whenever values or rules change to separate scores. Old games remain stored and cannot continue under new rules. The engine can accept a custom neighbor graph. The current SVG arrangements support one to five trees and the solver assumes a fully active rectangular grid with one harvest and a two-parcel area limit. Update these, the help text and test fixtures when changing those assumptions. Rerun analysis, verify and replace presenter secrets after scenario changes.
 

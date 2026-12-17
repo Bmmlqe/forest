@@ -7,33 +7,34 @@ import {
   undo,
   nickname,
 } from "../../shared/engine";
+const w = C.columns;
 for (const row of [
   [0],
   [0, 1],
-  [0, 6],
-  [0, 7, 14],
-  [0, 1, 3, 4, 12, 13, 16, 17],
+  [0, w],
+  [0, w + 1, 2 * w + 2],
+  [0, 1, 3, 4, 2 * w, 2 * w + 1, 2 * w + 4, 2 * w + 5],
   [],
 ])
   it("accept " + row, () => expect(r.validate([], row)).toBe(true));
 for (const row of [
   [0, 0],
-  [36],
+  [C.forest.length],
   [-1],
   [1.2],
   ["0"],
   [0, 1, 2],
-  [0, 6, 12],
-  [0, 1, 6],
+  [0, w, 2 * w],
+  [0, 1, w],
   [0, 1, 3, 4, 2],
 ])
   it("reject " + row, () => expect(r.validate([], row)).toBe(false));
 it("green-up and permanent harvest", () => {
-  for (let t = 2; t <= 6; t++) {
+  for (let t = 2; t <= C.periods; t++) {
     const plan = [[0], ...Array(t - 2).fill([])];
     expect(r.validate(plan, [1])).toBe(t >= 4);
     expect(r.validate(plan, [0])).toBe(false);
-    expect(r.validate(plan, [7])).toBe(true);
+    expect(r.validate(plan, [w + 1])).toBe(true);
   }
   expect(r.replay([[0], [2], []]).cells[1].wait).toBe(1);
   expect(r.validate([[0], [2], [], []], [1])).toBe(true);
@@ -45,7 +46,7 @@ it("growth even when blocked", () => {
   }
 });
 it("score and horizon", () => {
-  const plan = [[0], [], [], [1], [], []];
+  const plan = [[0], [], [], [1], [], [], []];
   expect(r.replay(plan).score).toBe(C.forest[0] + Math.min(5, C.forest[1] + 3));
   expect(r.validate(plan, [])).toBe(false);
 });
@@ -63,4 +64,17 @@ it("names", () => {
   expect(nickname("  Léa ")).toBe("Léa");
   for (const n of ["a", "x".repeat(21), "<img>", null])
     expect(nickname(n)).toBe("");
+});
+
+it("keeps the original stump count through both blocked years", () => {
+  const i = C.forest.indexOf(1);
+  for (const plan of [[[i]], [[i], []]]) {
+    const s = r.replay(plan);
+    expect(s.cells[i].trees).toBe(1);
+    expect(s.cells[r.graph[i][0]].wait).toBe(4 - s.t);
+  }
+});
+it("allows a final cut in year seven only after both full years", () => {
+  expect(r.validate([[], [], [], [0], [], []], [1])).toBe(true);
+  expect(r.validate([[], [], [], [], [0], []], [1])).toBe(false);
 });

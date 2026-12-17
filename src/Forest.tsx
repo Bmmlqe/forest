@@ -136,6 +136,8 @@ const Parcel = memo(function Parcel({
   review?: boolean;
 }) {
   const cut = chosen && !review;
+  const stumps = cut || (age > 0 && age <= C.greenUpDuration);
+  const cleared = age > C.greenUpDuration;
   return (
     <button
       type="button"
@@ -143,9 +145,22 @@ const Parcel = memo(function Parcel({
       onClick={() => tap?.(i)}
       aria-label={`Parcel ${i + 1}, ${age ? "already harvested" : trees + (trees === 1 ? " tree" : " trees") + (wait ? ", blocked for " + wait + (wait === 1 ? " year" : " years") : "")}`}
       aria-pressed={chosen}
-      className={`tile tone${(i * 13) % 5} ${age ? "old" : wait ? "wait" : ""} ${chosen ? (review ? "marked" : "cut") : ""} ${bad ? "bad" : ""}`}
+      className={`tile tone${(i * 13) % 5} ${cleared ? "cleared" : age ? "old" : wait ? "wait" : ""} ${chosen ? (review ? "marked" : "cut") : ""} ${bad ? "bad" : ""}`}
     >
-      {spots[age ? 3 : trees].map(([x, y], j) => {
+      {cleared && (
+        <svg className="grass" viewBox="0 0 64 64" aria-hidden>
+          <path
+            fill="currentColor"
+            d="M12 30q-1-5-5-8 5 1 7 5 0-5 3-9l-1 9 5-3-4 6zM42 46l-4-7 6 4q0-5 3-8l-1 8 6-4-5 7z"
+          />
+          <path
+            opacity=".6"
+            fill="currentColor"
+            d="M40 19l-3-5 4 2 3-5-1 6 4-2-3 4zM21 51l-3-6 4 3 3-5-1 5 4-2-3 5z"
+          />
+        </svg>
+      )}
+      {spots[cleared ? 0 : trees].map(([x, y], j) => {
         const v = (i * 17 + j * 7) % 11;
         return (
           <span
@@ -154,12 +169,12 @@ const Parcel = memo(function Parcel({
             style={{
               left: x + "%",
               top: y + "%",
-              width: (age ? Math.min(23, 8 + age * 5) : 31) + "%",
+              width: "31%",
               transform: `translate(-50%,-50%) rotate(${v - 5}deg)`,
               filter: v < 4 ? "hue-rotate(-12deg) brightness(1.09)" : undefined,
             }}
           >
-            {cut ? (
+            {stumps ? (
               <svg viewBox="0 0 32 28">
                 <path fill="#906442" d="M7 8h18l3 15H4z" />
                 <ellipse
@@ -178,7 +193,6 @@ const Parcel = memo(function Parcel({
           </span>
         );
       })}
-      {!!wait && !age && <small>{wait}</small>}
       {cut && tap && (
         <b>
           +{trees}
@@ -240,7 +254,7 @@ export function Help() {
   return (
     <>
       <h2>How to play</h2>
-      <p>Harvest as many trees as possible in 6 years.</p>
+      <p>Harvest as many trees as possible in {C.periods} years.</p>
       <p>Tap to harvest. Tap again to undo.</p>
       <p>Trees grow by one each year, up to five.</p>
       <p>Harvest up to two connected parcels at once.</p>
@@ -264,7 +278,7 @@ export function Help() {
           <span>{label}</span>
         </div>
       ))}
-      <p>Neighboring parcels must wait two years.</p>
+      <p>Stumps block neighboring parcels for the next two years.</p>
       <p>Each parcel can only be harvested once.</p>
       <p>Diagonal parcels are not connected.</p>
     </>

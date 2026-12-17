@@ -55,7 +55,10 @@ function simulate(forest: number[], capacity: number | null, strategy: string) {
       row = pick(
         open.filter(
           (i) =>
-            t === ((Math.floor(i / C.columns) + (i % C.columns)) % 2 ? 6 : 3),
+            t ===
+            ((Math.floor(i / C.columns) + (i % C.columns)) % 2
+              ? C.periods
+              : C.periods - C.greenUpDuration - 1),
         ),
       );
     if (strategy === "lookahead") {
@@ -65,7 +68,7 @@ function simulate(forest: number[], capacity: number | null, strategy: string) {
       else if (t === early) {
         let best = -1;
         for (let k = 0; k < 400; k++) {
-          const pattern = Math.floor(rand() * 64);
+          const pattern = Math.floor(rand() * 2 ** C.columns);
           const group = (i: number) =>
             ((pattern >> (i % C.columns)) ^ Math.floor(i / C.columns)) & 1;
           const left = k % 3 ? open.filter(group) : shuffle(open);

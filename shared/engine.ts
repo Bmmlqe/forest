@@ -33,7 +33,7 @@ export function engine(
       }),
     );
     const cells = c.forest.map((_, i) => ({
-      trees: value(i, t),
+      trees: value(i, cut[i] || t),
       age: cut[i] ? t - cut[i] : 0,
       wait: Math.max(
         0,

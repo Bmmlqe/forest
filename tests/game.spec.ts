@@ -19,7 +19,7 @@ for (const [width, height] of [
     await page.screenshot({ path: "test-results/welcome" + width + ".png" });
     await page.getByPlaceholder("Your name").fill("Léa");
     await page.keyboard.press("Enter");
-    await expect(page.locator(".tile")).toHaveCount(36);
+    await expect(page.locator(".tile")).toHaveCount(C.rows * C.columns);
     await page.waitForTimeout(350);
     await page.screenshot({ path: "test-results/game" + width + ".png" });
     expect(
@@ -45,7 +45,7 @@ test("play, recover, finish, review, project and decode QR", async ({
   await page.getByPlaceholder("Your name").fill("Simone");
   await btn("Play").click();
   const tile = (i: number) => page.locator(".board button").nth(i);
-  await expect(page.locator("header")).toContainText("Year 1 of 6");
+  await expect(page.locator("header")).toContainText("Year 1 of 7");
   const widths = await page
     .locator(".board .spot")
     .evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).width));
@@ -75,9 +75,24 @@ test("play, recover, finish, review, project and decode QR", async ({
   await expect(tile(1)).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".score")).toHaveText("5");
   await page.reload();
-  for (let t = 2; t <= 6; t++) {
+  for (let t = 2; t <= C.periods; t++) {
     await expect(page.locator("header")).toContainText("Year " + t);
-    await btn(t === 6 ? "Finish" : "Next year").click();
+    await expect(page.locator(".board small")).toHaveCount(0);
+    if (t <= 3) {
+      await expect(tile(0).locator("ellipse")).toHaveCount(C.forest[0]);
+      await tile(1).click();
+      await expect(page.getByRole("status")).toContainText(
+        "Available in Year 4",
+      );
+    }
+    if (t === 4) {
+      await expect(tile(0).locator("ellipse")).toHaveCount(0);
+      await tile(1).click();
+      await expect(tile(1)).toHaveClass(/cut/);
+      await btn("Undo").click();
+      await page.screenshot({ path: "test-results/year-four.png" });
+    }
+    await btn(t === C.periods ? "Finish" : "Next year").click();
     await btn("Skip").click();
   }
   await expect(page.locator(".ranks")).toContainText("#");
@@ -122,9 +137,10 @@ test("server ownership, concurrent submissions and score integrity", async ({
     });
   expect((await submit(1, [2])).status()).toBe(409);
   expect((await submit(2, [1])).status()).toBe(422);
-  for (let t = 2; t <= 6; t++) expect((await submit(t, [])).ok()).toBeTruthy();
-  expect((await submit(6, [2])).status()).toBe(409);
-  expect((await submit(7, [])).ok()).toBeFalsy();
+  for (let t = 2; t <= C.periods; t++)
+    expect((await submit(t, [])).ok()).toBeTruthy();
+  expect((await submit(C.periods, [2])).status()).toBe(409);
+  expect((await submit(C.periods + 1, [])).ok()).toBeFalsy();
   expect((await (await request.get(url + "/replay")).json()).score).toBe(
     C.forest[0],
   );

@@ -248,18 +248,13 @@ b .pine {
 .old {
   background: #e9dfc5;
 }
-.tile small {
-  position: absolute;
-  bottom: -1px;
-  right: -1px;
-  width: max(16px, 28%);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  background: #425950;
-  color: #fff;
-  border-radius: 50%;
-  font-size: max(11px, 17cqw);
+.cleared {
+  background: #e2ebcc;
+}
+.grass {
+  width: 100%;
+  color: #97b574;
+  animation: enter 0.25s ease-out;
 }
 .tile b {
   position: absolute;
