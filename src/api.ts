@@ -1,6 +1,7 @@
+import { apiRoot, storageKey } from "./scenario";
 export async function api<T>(url: string, body?: unknown): Promise<T> {
   const res = await fetch(
-    "/api/" + url,
+    apiRoot + url,
     body === undefined
       ? {}
       : {
@@ -14,12 +15,12 @@ export async function api<T>(url: string, body?: unknown): Promise<T> {
 }
 export function save(key: string, value: string) {
   try {
-    localStorage.setItem(key, value);
+    localStorage.setItem(storageKey(key), value);
   } catch {}
 }
 export function load(key: string) {
   try {
-    return localStorage.getItem(key) || "";
+    return localStorage.getItem(storageKey(key)) || "";
   } catch {
     return "";
   }

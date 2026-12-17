@@ -1,7 +1,10 @@
-import { C, rules, nickname, type Plan } from "../shared/engine";
+import { backup } from "../legacy";
+import { current, nickname, type Plan } from "../shared/engine";
 import { ranking, since } from "./leader";
 interface Env {
   DB: D1Database;
+  ASSETS: Fetcher;
+  LEGACY_SOLUTION?: string;
   LIMIT: RateLimit;
   PRESENTER_KEY?: string;
   SOLUTION?: string;
@@ -17,9 +20,21 @@ const digest = async (s: string) =>
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)),
   );
 async function handle(req: Request, env: Env) {
-  const url = new URL(req.url),
-    path = url.pathname,
-    post = req.method === "POST";
+  const url = new URL(req.url);
+  if (url.pathname === "/legacy" || url.pathname === "/presenter") {
+    if (!["GET", "HEAD"].includes(req.method)) return fail(405);
+    const home = await env.ASSETS.fetch(new URL("/", url));
+    const page = new Response(req.method === "HEAD" ? null : home.body, home);
+    page.headers.set("X-Robots-Tag", "noindex, nofollow");
+    page.headers.set("Cache-Control", "no-store");
+    return page;
+  }
+  const legacy = url.pathname.startsWith("/api/legacy/");
+  const path = legacy
+    ? url.pathname.replace("/api/legacy/", "/api/")
+    : url.pathname;
+  const { C, rules } = legacy ? backup : current;
+  const post = req.method === "POST";
   if (!post && req.method !== "GET") return fail(405);
   if (req.headers.has("origin") && req.headers.get("origin") !== url.origin)
     return fail(403);
@@ -82,8 +97,9 @@ async function handle(req: Request, env: Env) {
       ).timingSafeEqual(await digest(body.key), await digest(env.PRESENTER_KEY))
     )
       return fail(403);
-    if (!env.SOLUTION) return fail(404);
-    const solution = JSON.parse(env.SOLUTION);
+    const stored = legacy ? env.LEGACY_SOLUTION : env.SOLUTION;
+    if (!stored) return fail(404);
+    const solution = JSON.parse(stored);
     if (
       solution.scenarioVersion !== version ||
       solution.plan.length !== C.periods ||

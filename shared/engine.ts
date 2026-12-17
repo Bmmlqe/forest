@@ -1,6 +1,7 @@
 import config from "./config.json" with { type: "json" };
 export const C = {
   ...config,
+  reharvestAfter: config.reharvestAfter as number | null,
   maxParcelsPerPeriod: config.maxParcelsPerPeriod as number | null,
 };
 export type Plan = number[][];
@@ -22,9 +23,10 @@ export function engine(
     }),
   ),
 ) {
+  const delay = c.reharvestAfter ?? Infinity;
   function value(i: number, t: number, lastCut: number) {
     const start = lastCut ? 1 : c.forest[i];
-    const periods = lastCut ? Math.max(0, t - lastCut - c.reharvestAfter) : t - 1;
+    const periods = lastCut ? Math.max(0, t - lastCut - delay) : t - 1;
     return Math.min(c.maxTrees, start + periods * c.growthPerPeriod);
   }
   function state(plan: Plan) {
@@ -41,9 +43,11 @@ export function engine(
     );
     const cells = c.forest.map((_, i) => {
       const elapsed = t - cut[i];
-      const age = cut[i] && elapsed < c.reharvestAfter ? elapsed : 0;
+      const age = cut[i] && elapsed < delay ? elapsed : 0;
       const trees =
-        age && age <= c.greenUpDuration ? stumps[i] : value(i, t, cut[i]);
+        age && (c.reharvestAfter === null || age <= c.greenUpDuration)
+          ? stumps[i]
+          : value(i, t, cut[i]);
       return { trees, age };
     });
     return { cells, t, score };
@@ -59,7 +63,8 @@ export function engine(
     )
       return bad("Invalid selection.");
     if (cell.age) {
-      const ready = s.t - cell.age + c.reharvestAfter;
+      if (c.reharvestAfter === null) return bad("Already harvested.");
+      const ready = s.t - cell.age + delay;
       return bad(
         ready > c.periods
           ? "Unavailable for the rest of the game."
@@ -71,7 +76,7 @@ export function engine(
       selected.length >= c.maxParcelsPerPeriod
     )
       return bad("Period limit reached.");
-    // Current cuts and the previous period's stumps form one connected-area constraint.
+    // A zero green-up duration limits connectivity to this period alone.
     const group = new Set([i]);
     for (const k of group)
       for (const j of graph[k]) {
@@ -105,6 +110,7 @@ export function engine(
   return { state, issue, validate, replay, graph };
 }
 export const rules = engine();
+export const current = { C, rules };
 export const toggle = (history: Plan, i: number) => {
   const last = history.at(-1) ?? [];
   return [

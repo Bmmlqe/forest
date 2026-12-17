@@ -1,8 +1,9 @@
+import { rules, gameURL } from "./scenario";
 import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { api } from "./api";
 import { Board, Icon, Score } from "./Forest";
-import { rules, type Plan, type Game } from "../shared/engine";
+import { type Plan, type Game } from "../shared/engine";
 type Entry = { name: string; score: number; rank: number; mine: number };
 type List = { rows: Entry[]; own?: Entry; more: boolean };
 function loadList(range: string, limit = 20) {
@@ -157,7 +158,7 @@ export function Leaderboard({
       {screen ? (
         <aside>
           <QRCodeSVG
-            value={location.origin + "/"}
+            value={gameURL}
             size={320}
             marginSize={4}
             title="Scan to play"

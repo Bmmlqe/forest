@@ -245,6 +245,12 @@ b .pine {
 .marked {
   box-shadow: inset 0 0 0 2px #b08246;
 }
+.spent {
+  background: #e6e9e1;
+}
+.spent .spot {
+  opacity: .65;
+}
 .old {
   background: #e9dfc5;
 }

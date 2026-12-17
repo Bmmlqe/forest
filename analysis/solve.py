@@ -9,7 +9,7 @@ out = Path("analysis/private")
 out.mkdir(exist_ok=True)
 c = json.loads(Path("shared/config.json").read_text())
 assert c["maxConnectedArea"] == 2*c["parcelArea"]
-delay = c["reharvestAfter"]
+delay = c["reharvestAfter"] or c["periods"] + 1
 assert delay > c["greenUpDuration"]
 forest = c["forest"]
 cells = range(len(forest))

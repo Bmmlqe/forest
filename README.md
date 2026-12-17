@@ -2,7 +2,7 @@
 
 [Play the classroom game](https://forest.maxgssns.workers.dev/)
 
-How many trees can you harvest on a 7 × 7 grid in seven periods? Tap parcels to cut them, tap again to deselect, or undo changes before confirming the period. Every player starts with the same forest. A score counts automatically when the final period is confirmed.
+How many trees can you harvest on a 7 × 7 grid in three periods? Tap parcels to cut them, tap again to deselect, or undo changes before confirming the period. Every player starts with the same forest. A score counts automatically when the final period is confirmed.
 
 ## Run a class
 
@@ -16,11 +16,12 @@ How many trees can you harvest on a 7 × 7 grid in seven periods? Tap parcels to
 
 Inspired by Miguel Constantino, Isabel Martins and José G. Borges, “A New Mixed-Integer Programming Model for Harvest Scheduling Subject to Maximum Area Restrictions,” *Operations Research* (2008).
 
-The paper studies spatial harvest scheduling under area restrictions with an economic objective. The game keeps discrete choices over time and the importance of connected harvest areas. It replaces discounted timber value with tree counts, uses equal one-hectare parcels on a square lattice and gives every uncut parcel deterministic growth. There are no prices, discounting, individual management prescriptions or yield-flow targets. The two-period clear-cut window and the offline connected-triple formulation are educational simplifications. This implementation does not reproduce the paper's full formulation or experiments.
+The paper studies spatial harvest scheduling under area restrictions with an economic objective. The game keeps discrete choices over time and the importance of connected harvest areas. It replaces discounted timber value with tree counts, uses equal one-hectare parcels on a square lattice and gives every uncut parcel deterministic growth. There are no prices, discounting, individual management prescriptions or yield-flow targets. The game implements the maximum-area constraint with a graph search. The offline optimizer uses equivalent connected-triple constraints for this particular grid and area limit.
 
 - Every uncut parcel gains one tree each period up to five, even when a cut would exceed the area limit.
-- A connected group of stumps can occupy at most two parcels. Shared edges and corners both count, including diagonal chains. Count the current selections together with the previous period's harvest.
-- A cut in period 1 leaves stumps through period 2. In period 3 a single sapling appears on pale green ground. It no longer counts toward the area limit and is still too young to cut. In period 4 it becomes one harvestable tree. Waiting until period 5 gives two trees. Each new cut restarts the same cycle.
+- Harvest any uncut parcel, even one with a single tree. Each parcel scores at most once and stays cleared.
+- A connected group cut in one period can occupy at most two hectares. Shared edges and corners both count, including diagonal chains. There is no global limit on separate groups.
+- Only current selections affect connectivity. A new cut can touch an earlier pair without restriction.
 - An empty period is legal. Waiting increases potential yield and reduces the time available to work around restrictions.
 
 ## Local setup
@@ -51,7 +52,15 @@ Open http://localhost:8787 in a browser. Use localhost for secure cookies. This 
 
 Vite bundles only the web client. Wrangler serves its assets and the API on one Worker. No Node server is required in production. POST /api/games creates a session. GET /api/games/{id} and its /replay route return private history. POST /api/games/{id}/periods accepts a one-based period in the `period` field and an array named row of zero-based parcel indices in reading order. GET /api/leaderboard accepts window=hour or window=all and limit. POST /api/presenter requires the key.
 
-A server-issued HttpOnly Secure SameSite cookie identifies the browser. Local storage remembers the nickname, last game ID and provisional undo history. Each game stores its seven harvest lists together as JSON. Conditional writes compare the previous history, so a retry of the same ordered row is safe. A conflicting submission needs a reload. Only the server calculates scores and completion times. Rankings use the highest eligible completed score per cookie, then earlier completion and game ID. Results show the player's best eligible ranks, even on a weaker replay. Nicknames need not be unique. Clearing browser data creates a new identity and loses recovery. Anonymous ranking cannot prevent new profiles or use of external solvers. Avoid personal information in nicknames. D1 retains games until the owner removes them.
+A server-issued HttpOnly Secure SameSite cookie identifies the browser. Local storage remembers the nickname, last game ID and provisional undo history. Each game stores its harvest lists together as JSON. Conditional writes compare the previous history, so a retry of the same ordered row is safe. A conflicting submission needs a reload. Only the server calculates scores and completion times. Rankings use the highest eligible completed score per cookie, then earlier completion and game ID. Results show the player's best eligible ranks, even on a weaker replay. Nicknames need not be unique. Clearing browser data creates a new identity and loses recovery. Anonymous ranking cannot prevent new profiles or use of external solvers. Avoid personal information in nicknames. D1 retains games until the owner removes them.
+
+## Release and rollback
+
+The public game at the root uses forest-v5. The seven-period configuration stays in the legacy directory with its original forest-v4 identifier. Both routes use the same persistent identity. Game IDs, draft history, confirmed state, leaderboard windows, and presenter statistics stay separate. Browser storage retains the original keys for old sessions. There is no D1 migration or data reset for this change.
+
+The Worker serves the backup only at its exact private-by-convention path, sends an X-Robots-Tag noindex directive and provides no directory listing, sitemap or in-game link. Anyone with that address can play. The server selects the scenario from the API route, never from a browser-supplied score or version.
+
+To retire the backup, remove the legacy route and API branch in the Worker and Wrangler, the backup module and its tests, the backup help component, and the fallback solution binding. In src/scenario.ts keep current as the only scenario and retain the existing public storage prefix. No D1 deletion is needed.
 
 ## Test
 
@@ -78,25 +87,30 @@ umask 077
 python analysis/keys.py
 ```
 
-The optional argument sets a time limit in seconds. CP-SAT uses binary x[i,t] and a choice of feasible harvest periods for each parcel. Harvests must be at least three periods apart. The first harvest yields min(initial[i]+t−1,5) for one-based t. After a cut in period s, the next harvest in period t yields min(1+t−s−3,5). Each feasible rotation has a fixed sum of yields. Linking the rotation variables to x lets the model maximize that sum while enforcing spatial restrictions.
+The optional argument sets a time limit in seconds. CP-SAT uses binary x[i,t] and allows at most one harvest per parcel. A cut yields min(initial[i]+t−1,5) for one-based t. All 49 parcels use one hectare each. The 156 undirected edges include 72 diagonals. For any connected triple, the sum of its three indicators in a given period cannot exceed two. Every larger connected component contains such a triple. These constraints apply independently in each period.
 
-Every connected triple has a center with two neighbors, including diagonals. Any larger connected set contains such a triple. Across each pair of consecutive periods, at most two harvests can occur in any connected triple. Each 2 × 2 square also has a redundant upper bound of two to help the solver. A configured global limit adds one inequality per period.
+The ignored file `analysis/private/solution.json` contains the plan, score, upper bound, relative gap, status, elapsed seconds, parcels and per-period yields. Verification replays every row in TypeScript. The verified optimum for forest-v5 is **191 trees**, with zero gap, against 180 for highest value first. The unconstrained upper bound is 215. Multiple optimal schedules exist.
 
-The ignored file `analysis/private/solution.json` contains the plan, score, upper bound, relative gap, status, elapsed seconds, parcels and per-period yields. Verification replays every row in TypeScript, checks the totals and adds the greedy score. Only OPTIMAL is labeled optimal. A time-limited feasible result is labeled best known. The 120-second run for forest-v4 produced a verified feasible score of **279** with upper bound 307 and relative gap 10.04%. Optimality remains open. Greedy scored 271, a difference of eight trees. Runs may differ because the solver uses multiple threads.
+For an exact classroom replay, save a private JSON array of three arrays of zero-based parcel indices. After solving, verify the alternative and use it to generate secrets. The verifier requires a proven optimum and checks the alternative's legality and score. The deployed example uses a 48-parcel plan with yields 57, 67 and 67. The protected backup can use the prior solution saved as `analysis/private/legacy.json`.
 
-See [simulation data](analysis/balance.json). The script compares three deterministic layouts and an eight-parcel cap. Randomized policies use 100 seeded runs each. The count heuristic takes the largest of a greedy row and 32 shuffled maximal rows. Lookahead evaluates early partitions and their late complements. The blocked metric counts otherwise ready parcels blocked by adjacent stumps averaged over periods. Idle counts periods with no legal first tap.
+```sh
+npm run verify -- analysis/private/classroom-plan.json
+python analysis/keys.py analysis/private/presentation.json
+```
+
+See [simulation data](analysis/balance.json). The script compares three deterministic layouts and an eight-parcel cap. Randomized policies use 100 seeded runs each. The count heuristic takes the largest of a greedy row and 32 shuffled maximal rows. Lookahead evaluates early partitions and their late complements. Idle counts periods with no legal first tap.
 
 | Strategy on the selected forest | Mean score | Mean parcels | Mean idle periods |
 | --- | ---: | ---: | ---: |
-| Highest value first | 271 | 49 | 1 |
-| Mature only | 230 | 46 | 0 |
-| Maximum count heuristic | 219.57 | 41.68 | 1.57 |
-| Skip first, then greedy | 216 | 43 | 1 |
-| Random | 170.83 | 36.29 | 0 |
-| Checkerboard in periods 5 and 7 | 150 | 30 | 1 |
-| Partition lookahead | 180 | 36 | 0.15 |
+| Highest value first | 180 | 44 | 0 |
+| Mature only | 140 | 28 | 0 |
+| Maximum count heuristic | 163.79 | 44.87 | 0 |
+| Skip first, then greedy | 138 | 29 | 0 |
+| Random | 110.94 | 30.27 | 0 |
+| Checkerboard in periods 2 and 3 | 122 | 30 | 0 |
+| Partition lookahead | 142.95 | 32.03 | 0 |
 
-The forest-v4 scenario keeps the 7 × 7 layout and adds diagonal connectivity and repeated harvesting. Parcels count distinct sites. The simulation report also records the number of cuts including repeats. Greedy harvesting visits all 49 parcels with 65 cuts. The late checkerboard strategy suffers from diagonal connections and misses a chance to harvest regrowth. A cap of eight reduced greedy yield to 241. Capacity remains unlimited.
+An eight-parcel capacity limits the entire game to 24 harvested parcels. The classroom game leaves capacity unlimited so that the connected area restriction drives the trade-off.
 
 Edit `shared/config.json` to change the forest or rules. Keep the row-major array length equal to rows times columns. Bump scenarioVersion whenever values or rules change to separate scores. Old games remain stored and cannot continue under new rules. The engine can accept a custom neighbor graph. The current SVG arrangements support one to five trees and the solver assumes a fully active rectangular grid with a two-parcel area limit. Update these, the help text and test fixtures when changing those assumptions. Rerun analysis, verify and replace presenter secrets after scenario changes.
 

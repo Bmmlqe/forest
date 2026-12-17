@@ -30,3 +30,24 @@ console.log(
   "greedy gap",
   result.score - result.greedy,
 );
+
+// An instructor may prefer a different optimal plan to match their slides.
+// Only use it after checking the exact same objective and every decision.
+if (process.argv[2]) {
+  const alternate: Plan = JSON.parse(readFileSync(process.argv[2], "utf8"));
+  assert.equal(result.status, "OPTIMAL");
+  assert.equal(alternate.length, C.periods);
+  assert.equal(rules.replay(alternate).score, result.score);
+  const trees=alternate.map((_, t) =>
+    rules.state(alternate.slice(0, t + 1)).score -
+    rules.state(alternate.slice(0, t)).score);
+  const presentation = {
+    ...result,
+    plan: alternate,
+    parcels: new Set(alternate.flat()).size,
+    harvests: alternate.flat().length,
+    trees,
+  };
+  writeFileSync("analysis/private/presentation.json", JSON.stringify(presentation));
+  console.log("Verified alternate presentation", trees, presentation.score);
+}
