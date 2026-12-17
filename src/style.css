@@ -251,15 +251,6 @@ b .pine {
 .spent .spot {
   opacity: .65;
 }
-.old {
-  background: #e9dfc5;
-}
-.regrown {
-  background: #e7f2db;
-}
-.regrown .pine {
-  filter: brightness(1.28) saturate(.78) hue-rotate(-12deg);
-}
 .tile b {
   position: absolute;
   display: flex;

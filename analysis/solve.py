@@ -9,8 +9,6 @@ out = Path("analysis/private")
 out.mkdir(exist_ok=True)
 c = json.loads(Path("shared/config.json").read_text())
 assert c["maxConnectedArea"] == 2*c["parcelArea"]
-delay = c["reharvestAfter"] or c["periods"] + 1
-assert delay > c["greenUpDuration"]
 forest = c["forest"]
 cells = range(len(forest))
 periods = range(c["periods"])
@@ -26,27 +24,13 @@ def adjacent(i,j):
     return abs(a-u)+abs(b-v)==1
 
 
-def yields(i, schedule):
-    last = None
-    for t in schedule:
-        start, age = (forest[i], t) if last is None else (1, t-last-delay)
-        yield min(c["maxTrees"], start + age*c["growthPerPeriod"])
-        last = t
+def value(i,t):
+    return min(c["maxTrees"], forest[i] + t*c["growthPerPeriod"])
 
 
-# A parcel's revenue depends on its most recent harvest. Enumerate its
-# feasible rotations and link each choice to the annual harvest variables.
-rotations = [s for n in range(1,1+(len(periods)+delay-1)//delay)
-             for s in itertools.combinations(periods,n)
-             if all(b-a>=delay for a,b in itertools.pairwise(s))]
-objective = []
 for i in cells:
-    choices = {s:model.new_bool_var(f"rotation{i}_{s}") for s in rotations}
-    model.add_at_most_one(choices.values())
-    objective.extend(v*sum(yields(i,s)) for s,v in choices.items())
-    for t in periods:
-        model.add(x[i,t]==sum(v for s,v in choices.items() if t in s))
-model.maximize(sum(objective))
+    model.add_at_most_one(x[i,t] for t in periods)
+model.maximize(sum(value(i,t)*x[i,t] for i,t in x))
 
 triples = set()
 for i in cells:
@@ -54,8 +38,7 @@ for i in cells:
     for j,k in itertools.combinations(neighbors,2):
         triples.add(tuple(sorted((i,j,k))))
 for t in periods:
-    window = range(max(0,t-c["greenUpDuration"]),t+1)
-    active = [sum(x[i,s] for s in window) for i in cells]
+    active = [x[i,t] for i in cells]
     for i,j,k in triples:
         model.add(active[i]+active[j]+active[k]<=2)
     if c["includeDiagonals"]:
@@ -74,11 +57,7 @@ status = solver.solve(model)
 if status not in (cp_model.OPTIMAL,cp_model.FEASIBLE):
     sys.exit(solver.status_name(status))
 plan = [[i for i in cells if solver.value(x[i,t])] for t in periods]
-trees = [0]*len(periods)
-for i in cells:
-    schedule = [t for t in periods if i in plan[t]]
-    for t,n in zip(schedule,yields(i,schedule)):
-        trees[t] += n
+trees = [sum(value(i,t) for i in row) for t,row in enumerate(plan)]
 score = round(solver.objective_value)
 bound = solver.best_objective_bound
 result = dict(scenarioVersion=c["scenarioVersion"],status=solver.status_name(status),

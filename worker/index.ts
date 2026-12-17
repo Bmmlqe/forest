@@ -1,10 +1,8 @@
-import { backup } from "../legacy";
-import { current, nickname, type Plan } from "../shared/engine";
+import { C, rules, nickname, type Plan } from "../shared/engine";
 import { ranking, since } from "./leader";
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
-  LEGACY_SOLUTION?: string;
   LIMIT: RateLimit;
   PRESENTER_KEY?: string;
   SOLUTION?: string;
@@ -21,7 +19,7 @@ const digest = async (s: string) =>
   );
 async function handle(req: Request, env: Env) {
   const url = new URL(req.url);
-  if (url.pathname === "/legacy" || url.pathname === "/presenter") {
+  if (url.pathname === "/presenter") {
     if (!["GET", "HEAD"].includes(req.method)) return fail(405);
     const home = await env.ASSETS.fetch(new URL("/", url));
     const page = new Response(req.method === "HEAD" ? null : home.body, home);
@@ -29,11 +27,7 @@ async function handle(req: Request, env: Env) {
     page.headers.set("Cache-Control", "no-store");
     return page;
   }
-  const legacy = url.pathname.startsWith("/api/legacy/");
-  const path = legacy
-    ? url.pathname.replace("/api/legacy/", "/api/")
-    : url.pathname;
-  const { C, rules } = legacy ? backup : current;
+  const path = url.pathname;
   const post = req.method === "POST";
   if (!post && req.method !== "GET") return fail(405);
   if (req.headers.has("origin") && req.headers.get("origin") !== url.origin)
@@ -97,7 +91,7 @@ async function handle(req: Request, env: Env) {
       ).timingSafeEqual(await digest(body.key), await digest(env.PRESENTER_KEY))
     )
       return fail(403);
-    const stored = legacy ? env.LEGACY_SOLUTION : env.SOLUTION;
+    const stored = env.SOLUTION;
     if (!stored) return fail(404);
     const solution = JSON.parse(stored);
     if (
@@ -175,6 +169,9 @@ async function handle(req: Request, env: Env) {
     if (period === plan.length + 1) {
       if (!rules.validate(plan, row)) return fail(422);
       plan.push(row);
+      // Keep replays at the full horizon even if the last parcel was cut early.
+      while (plan.length < C.periods && rules.exhausted(rules.state(plan), []))
+        plan.push([]);
       const result = await db
         .prepare(
           "UPDATE games SET plan=?,score=?,finished=? WHERE id=? AND owner=? AND plan=? AND finished IS NULL",
@@ -182,7 +179,7 @@ async function handle(req: Request, env: Env) {
         .bind(
           JSON.stringify(plan),
           rules.state(plan).score,
-          period === C.periods ? Date.now() : null,
+          plan.length === C.periods ? Date.now() : null,
           id,
           cookie,
           game.plan,

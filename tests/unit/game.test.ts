@@ -84,3 +84,21 @@ it("names", () => {
   for (const n of ["a", "x".repeat(21), "<img>", null])
     expect(nickname(n)).toBe("");
 });
+
+it("distinguishes a blocked period from a completed game", () => {
+  const row = [
+    0, 1, 3, 4, 6, 13, 14, 15, 17, 18, 27, 28, 29, 31, 32, 34, 42, 43, 45, 46,
+    48,
+  ];
+  expect(r.validate([], row)).toBe(true);
+  expect(r.exhausted(r.state([]), row)).toBe(false);
+  expect(r.exhausted(r.state([[]]), row)).toBe(false);
+  expect(r.exhausted(r.state([[], []]), row.slice(0, -1))).toBe(false);
+  expect(r.exhausted(r.state([[], []]), row)).toBe(true);
+});
+it("ends early when every parcel is harvested", () => {
+  const small = engine({ ...C, forest: [1, 3], rows: 1, columns: 2 });
+  expect(small.exhausted(small.state([]), [0, 1])).toBe(true);
+  expect(small.exhausted(small.state([[0]]), [1])).toBe(true);
+  expect(small.exhausted(small.state([[0], [1]]), [])).toBe(true);
+});

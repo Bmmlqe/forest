@@ -1,4 +1,3 @@
-import { C, rules, presenting } from "./scenario";
 import {
   useCallback,
   useLayoutEffect,
@@ -7,7 +6,15 @@ import {
   useState,
 } from "react";
 import { createRoot } from "react-dom/client";
-import { nickname, toggle, undo, type Game, type Plan } from "../shared/engine";
+import {
+  C,
+  rules,
+  nickname,
+  toggle,
+  undo,
+  type Game,
+  type Plan,
+} from "../shared/engine";
 import { Board, Help, Icon, Modal, Pine, Score } from "./Forest";
 import { api, save, load } from "./api";
 import { Leaderboard, Replay, Presenter, Ranks } from "./League";
@@ -17,7 +24,11 @@ function App() {
   const [game, setGame] = useState<Game>(),
     [name, setName] = useState(load("name"));
   const [view, show] = useState(
-    presenting ? "presenter" : load("game") ? "restore" : "home",
+    location.pathname === "/presenter"
+      ? "presenter"
+      : load("game")
+        ? "restore"
+        : "home",
   );
   const [busy, setBusy] = useState(false),
     [modal, setModal] = useState(""),
@@ -28,7 +39,8 @@ function App() {
   const [history, historySet] = useState<Plan>([]);
   const plan = game?.plan ?? [],
     row = history.at(-1) ?? [],
-    { score, t, cells } = rules.state(plan);
+    state = rules.state(plan),
+    { score, t, cells } = state;
   const notify = useCallback((text: string, ids: number[] = []) => {
     clearTimeout(timer.current);
     clearTimeout(pulse.current);
@@ -119,6 +131,11 @@ function App() {
   }
   const close = () => setModal("");
   const done = plan.length === C.periods;
+  // Run once per edit or restored draft. A failed submission stays editable
+  // and can be retried with Finish without an automatic retry loop.
+  useEffect(() => {
+    if (game && !done && rules.exhausted(state, row)) submit();
+  }, [game, history]);
   return (
     <main>
       {(view === "home" || (view === "game" && !done)) && (

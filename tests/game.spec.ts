@@ -103,55 +103,40 @@ test("three-period game, permanent cuts, recovery, replay and public QR", async 
     jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data,
   ).toEqual(page.url());
 });
-test("direct routes isolate recovery, including old browser keys", async ({
-  page,
-  request,
-}) => {
-  const legacy = await page.goto("/legacy");
-  expect(legacy?.headers()["x-robots-tag"]).toContain("noindex");
-  await page.getByPlaceholder("Your name").fill("Taylor");
-  await page.getByRole("button", { name: "Play", exact: true }).click();
-  await page.locator(".board button").nth(0).click();
-  expect(await page.evaluate(() => localStorage.getItem("game"))).toBeTruthy();
-  const main = await page.goto("/");
-  expect(main?.headers()["x-robots-tag"]).toBeUndefined();
-  await page.getByRole("button", { name: "Play", exact: true }).click();
-  await page.locator(".board button").nth(3).click();
-  for (const [url, periods, score] of [
-    ["/legacy", 7, 5],
-    ["/", 3, 1],
-  ] as const) {
-    await page.goto(url);
-    await expect(page.locator("header")).toContainText(
-      "Period 1 of " + periods,
-    );
-    await expect(page.locator(".score")).toHaveText(String(score));
+test("retired routes return 404", async ({ request }) => {
+  for (const url of [
+    "/legacy",
+    "/api/legacy/leaderboard",
+    "/sitemap.xml",
+    "/unknown",
+  ]) {
+    expect((await request.get(url)).status()).toBe(404);
   }
-  expect((await request.get("/sitemap.xml")).status()).toBe(404);
-  expect((await request.get("/unknown")).status()).toBe(404);
-});
-test("server uses separate leaderboards, histories and limits for one identity", async ({
-  request,
-}) => {
-  const start = async (prefix: string, name: string) =>
+  expect(
     (
-      await request.post(prefix + "/games", {
-        data: { name, scenarioVersion: "forest-v4" },
-      })
-    ).json();
-  const game = await start("/api", "Current");
-  const old = await start("/api/legacy", "Previous");
+      await request.post("/api/legacy/games", { data: { name: "No game" } })
+    ).status(),
+  ).toBe(404);
+});
+
+test("server validates periods and completes exactly once", async ({
+  request,
+  playwright,
+}) => {
+  const game = await (
+    await request.post("/api/games", {
+      data: { name: "Current", scenarioVersion: "forest-v4" },
+    })
+  ).json();
   expect(game.scenarioVersion).toBe("forest-v5");
-  expect(old.scenarioVersion).toBe("forest-v4");
   const main = "/api/games/" + game.id;
-  const backup = "/api/legacy/games/" + old.id;
+  const stranger = await playwright.request.newContext({
+    baseURL: "http://localhost:8787",
+  });
+  expect((await stranger.get(main)).status()).toBe(403);
+  await stranger.dispose();
   const post = (path: string, period: number, row: number[]) =>
     request.post(path + "/periods", { data: { period, row, score: 999 } });
-  for (const path of ["/api/legacy/games/" + game.id, "/api/games/" + old.id]) {
-    expect((await request.get(path)).status()).toBe(404);
-    expect((await request.get(path + "/replay")).status()).toBe(404);
-    expect((await post(path, 1, [3])).status()).toBe(404);
-  }
   expect((await post(main, 1, [0, 8, 16])).status()).toBe(422);
   expect((await post(main, 1, [0, 1])).status()).toBe(200);
   expect((await post(main, 2, [0])).status()).toBe(422);
@@ -162,17 +147,75 @@ test("server uses separate leaderboards, histories and limits for one identity",
   ]))
     expect((await res.json()).score).toBe(24);
   expect((await post(main, 4, [])).ok()).toBe(false);
-  expect((await post(backup, 1, [0, 1])).status()).toBe(200);
-  expect((await post(backup, 2, [2])).status()).toBe(422);
-  for (let t = 2; t <= 7; t++)
-    expect((await post(backup, t, t === 4 ? [0] : [])).ok()).toBe(true);
+  expect((await post(main, 3, [4])).status()).toBe(409);
   for (const window of ["hour", "all"]) {
-    for (const [prefix, name, score] of [
-      ["/api", "Current", 24],
-      ["/api/legacy", "Previous", 10],
-    ]) {
-      const res = await request.get(prefix + "/leaderboard?window=" + window);
-      expect((await res.json()).own).toMatchObject({ name, score });
+    const res = await request.get("/api/leaderboard?window=" + window);
+    expect((await res.json()).own).toMatchObject({
+      name: "Current",
+      score: 24,
+    });
+  }
+  expect(
+    (await request.post("/api/presenter", { data: { key: "wrong" } })).status(),
+  ).toBe(403);
+});
+
+test("only the final blocked selection ends play, even with standing trees", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByPlaceholder("Your name").fill("Alex");
+  await page.keyboard.press("Enter");
+  let submissions = 0;
+  page.on("request", (r) => {
+    if (r.url().endsWith("/periods")) submissions++;
+  });
+  const cuts = [
+    [
+      0, 1, 3, 4, 6, 13, 14, 15, 17, 18, 27, 28, 29, 31, 32, 34, 42, 43, 45, 46,
+      48,
+    ],
+    [2, 5, 7, 9, 11, 20, 21, 22, 24, 25, 35, 36, 38, 39, 41],
+    [8, 10, 12, 19, 23, 30, 33, 40, 44],
+  ];
+  for (const [t, row] of cuts.entries()) {
+    await expect(page.locator("header")).toContainText("Period " + (t + 1));
+    for (const i of row) await page.locator(".board button").nth(i).click();
+    if (t < 2) {
+      await expect(page.locator("header")).toContainText("Period " + (t + 1));
+      await page.getByRole("button", { name: "Next period" }).click();
     }
   }
+  await expect(page.locator(".results .score")).toHaveText("165");
+  await expect(page.locator(".ranks")).toContainText("#");
+  await page.reload();
+  await expect(page.locator(".results .score")).toHaveText("165");
+  expect(submissions).toBe(3);
+  await page.getByText("Review strategy").click();
+  for (let i = 0; i < 2; i++) await page.getByLabel("Next period").click();
+  await expect(page.locator(".marked")).toHaveCount(9);
+  await expect(page.locator(".tile:not(.spent):not(.marked)")).toHaveCount(4);
+});
+
+test("a failed automatic submission keeps the last draft for recovery", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByPlaceholder("Your name").fill("Jules");
+  await page.keyboard.press("Enter");
+  for (let t = 0; t < 2; t++) {
+    await page.getByText("Next period").click();
+    await page.getByRole("button", { name: "Skip", exact: true }).click();
+  }
+  await expect(page.locator("header")).toContainText("Period 3");
+  await page.route("**/periods", (r) => r.abort(), { times: 1 });
+  for (const i of [
+    0, 1, 3, 4, 6, 13, 14, 15, 17, 18, 27, 28, 29, 31, 32, 34, 42, 43, 45, 46,
+    48,
+  ])
+    await page.locator(".board button").nth(i).click();
+  await expect(page.getByRole("status")).toContainText("Connection lost");
+  const score = await page.locator("header .score").textContent();
+  await page.reload();
+  await expect(page.locator(".results .score")).toHaveText(score!);
 });
