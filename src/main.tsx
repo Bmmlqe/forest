@@ -13,6 +13,9 @@ import { api, save, load } from "./api";
 import { Leaderboard, Replay, Presenter, Ranks } from "./League";
 import "./style.css";
 
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 function App() {
   const [game, setGame] = useState<Game>(),
     [name, setName] = useState(load("name"));
@@ -20,6 +23,7 @@ function App() {
     presenting ? "presenter" : load("game") ? "restore" : "home",
   );
   const [busy, setBusy] = useState(false),
+    [ending, setEnding] = useState(false),
     [modal, setModal] = useState(""),
     [msg, say] = useState(""),
     [bad, flash] = useState<number[]>([]);
@@ -56,11 +60,21 @@ function App() {
     } catch {}
     historySet(draft);
   }
-  async function request(path: string, body?: unknown) {
+  async function request(path: string, body?: unknown, automatic = false) {
     if (busy) return;
     setBusy(true);
     try {
-      accept(await api<Game>("games" + path, body));
+      // Save immediately. Keep the final board visible while the request runs,
+      // and only fade it out once we have a confirmed result.
+      const saved = api<Game>("games" + path, body);
+      if (automatic) {
+        const [result] = await Promise.all([saved, pause(1750)]);
+        setEnding(true);
+        await pause(250);
+        accept(result);
+      } else {
+        accept(await saved);
+      }
     } catch (e) {
       if (e instanceof Error && ["403", "404"].includes(e.message)) {
         home();
@@ -82,6 +96,7 @@ function App() {
   }, []);
   function home() {
     save("game", "");
+    setEnding(false);
     setGame(undefined);
     show("home");
     setModal("");
@@ -114,23 +129,24 @@ function App() {
       else edit(toggle(history, i));
     };
   }, [game, history, busy, notify, edit]);
-  function submit() {
+  function submit(automatic = false) {
     setModal("");
-    void request("/" + game!.id + "/periods", { period: t, row });
+    void request("/" + game!.id + "/periods", { period: t, row }, automatic);
   }
   const close = () => setModal("");
   const done = plan.length === C.periods;
   // Run once per edit or restored draft. A failed submission stays editable
   // and can be retried with Finish without an automatic retry loop.
   useEffect(() => {
-    if (game && !done && rules.exhausted(state, row)) submit();
+    if (game && !done && rules.exhausted(state, row)) submit(true);
   }, [game, history]);
   return (
-    <main>
+    <main className={ending ? "ending" : undefined}>
       {(view === "home" || (view === "game" && !done)) && (
         <button
           className="info plain"
           aria-label="How to play"
+          disabled={busy && rules.exhausted(state, row)}
           onClick={() => setModal("help")}
         >
           <Icon id="info" />
@@ -246,7 +262,7 @@ function App() {
                 <button className="soft" onClick={close}>
                   Cancel
                 </button>
-                <button onClick={submit}>Skip</button>
+                <button onClick={() => submit()}>Skip</button>
               </footer>
             </>
           )}

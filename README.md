@@ -2,7 +2,7 @@
 
 [Play the classroom game](https://forest.maxgssns.workers.dev/)
 
-How many trees can you harvest on a 7 × 7 grid in three periods? Tap parcels to cut them, tap again to deselect, or undo changes before confirming the period. Every player starts with the same forest. The game submits your score immediately when no more legal cuts remain in the final period. You can also finish early with **Finish**. A full group in an earlier period does not end the game, because a new period resets adjacency constraints.
+How many trees can you harvest on a 7 × 7 grid in three periods? Tap parcels to cut them, tap again to deselect, or undo changes before confirming the period. Every player starts with the same forest. The game submits your score immediately when no more legal cuts remain in the final period. The final board stays visible for about two seconds before the results appear. You can also finish early with **Finish**. A full group in an earlier period does not end the game, because a new period resets adjacency constraints.
 
 ## Run a class
 

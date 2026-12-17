@@ -249,7 +249,7 @@ b .pine {
   background: #e6e9e1;
 }
 .spent .spot {
-  opacity: .65;
+  opacity: 0.65;
 }
 .old {
   background: #e9dfc5;
@@ -258,7 +258,7 @@ b .pine {
   background: #e7f2db;
 }
 .regrown .pine {
-  filter: brightness(1.28) saturate(.78) hue-rotate(-12deg);
+  filter: brightness(1.28) saturate(0.78) hue-rotate(-12deg);
 }
 .tile b {
   position: absolute;
@@ -291,6 +291,18 @@ b .pine {
   max-width: 92vw;
   pointer-events: none;
   animation: enter 0.15s;
+}
+.ending .play,
+.ending .info {
+  animation: fade-out 0.25s ease-in both;
+}
+.ending .results {
+  animation: appear 0.3s ease-out;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
 }
 .results .score {
   font-size: 76px;

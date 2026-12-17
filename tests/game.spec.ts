@@ -88,6 +88,7 @@ test("three-period game, permanent cuts, recovery, replay and public QR", async 
   await btn("Finish").click();
   await expect(page.locator(".ranks")).toContainText("#");
   await expect(page.locator(".score")).toHaveText("24");
+  await expect(page.locator("main")).not.toHaveClass("ending");
   await btn("Review strategy").click();
   await btn("Next period").click();
   await btn("Next period").click();
@@ -198,8 +199,12 @@ test("only the final blocked selection ends play, even with standing trees", asy
   await page.getByPlaceholder("Your name").fill("Alex");
   await page.keyboard.press("Enter");
   let submissions = 0;
+  let submittedAt = 0;
   page.on("request", (r) => {
-    if (r.url().endsWith("/periods")) submissions++;
+    if (r.url().endsWith("/periods")) {
+      submissions++;
+      submittedAt = Date.now();
+    }
   });
   const cuts = [
     [
@@ -217,7 +222,15 @@ test("only the final blocked selection ends play, even with standing trees", asy
       await page.getByRole("button", { name: "Next period" }).click();
     }
   }
+  await expect(page.locator("header .score")).toHaveText("165");
+  await expect(page.getByRole("button", { name: "Finish" })).toBeDisabled();
+  await page.waitForFunction(() => {
+    const board = document.querySelector(".play");
+    return board && getComputedStyle(board).animationName === "fade-out";
+  });
   await expect(page.locator(".results .score")).toHaveText("165");
+  expect(Date.now() - submittedAt).toBeGreaterThanOrEqual(1900);
+  await expect(page.locator(".results")).toHaveCSS("animation-name", "appear");
   await expect(page.locator(".ranks")).toContainText("#");
   await page.reload();
   await expect(page.locator(".results .score")).toHaveText("165");
@@ -232,6 +245,7 @@ test("a failed automatic submission keeps the last draft for recovery", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.getByPlaceholder("Your name").fill("Jules");
   await page.keyboard.press("Enter");
   for (let t = 0; t < 2; t++) {
@@ -249,4 +263,5 @@ test("a failed automatic submission keeps the last draft for recovery", async ({
   const score = await page.locator("header .score").textContent();
   await page.reload();
   await expect(page.locator(".results .score")).toHaveText(score!);
+  await expect(page.locator(".results")).toHaveCSS("animation-name", "none");
 });
