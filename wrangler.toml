@@ -1,5 +1,20 @@
 name = "forest"
-main = "worker.js"
-compatibility_date = "2026-12-17"
+main = "worker/index.ts"
+compatibility_date = "2026-06-01"
 workers_dev = true
 preview_urls = false
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "harvest-scheduling"
+database_id = "b51f9417-2c54-420a-b0ab-3428e5c20d15"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "40731"
+simple = { limit = 120, period = 60 }
