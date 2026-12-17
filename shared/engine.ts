@@ -1,6 +1,7 @@
 import config from "./config.json" with { type: "json" };
 export const C = {
   ...config,
+  reharvestAfter: config.reharvestAfter as number | null,
   maxParcelsPerPeriod: config.maxParcelsPerPeriod as number | null,
 };
 export type Plan = number[][];
@@ -22,22 +23,32 @@ export function engine(
     }),
   ),
 ) {
+  const delay = c.reharvestAfter ?? Infinity;
+  function value(i: number, t: number, lastCut: number) {
+    const start = lastCut ? 1 : c.forest[i];
+    const periods = lastCut ? Math.max(0, t - lastCut - delay) : t - 1;
+    return Math.min(c.maxTrees, start + periods * c.growthPerPeriod);
+  }
   function state(plan: Plan) {
     const t = plan.length + 1;
     const cut = c.forest.map(() => 0);
+    const stumps = c.forest.map(() => 0);
+    let score = 0;
     plan.forEach((row, p) =>
       row.forEach((i) => {
+        stumps[i] = value(i, p + 1, cut[i]);
+        score += stumps[i];
         cut[i] = p + 1;
       }),
     );
-    let score = 0;
-    const cells = c.forest.map((initial, i) => {
-      const trees = Math.min(
-        c.maxTrees,
-        initial + ((cut[i] || t) - 1) * c.growthPerPeriod,
-      );
-      if (cut[i]) score += trees;
-      return { trees, age: cut[i] ? t - cut[i] : 0 };
+    const cells = c.forest.map((_, i) => {
+      const elapsed = t - cut[i];
+      const age = cut[i] && elapsed < delay ? elapsed : 0;
+      const trees =
+        age && (c.reharvestAfter === null || age <= c.greenUpDuration)
+          ? stumps[i]
+          : value(i, t, cut[i]);
+      return { trees, age };
     });
     return { cells, t, score };
   }
@@ -51,24 +62,39 @@ export function engine(
       selected.includes(i)
     )
       return bad("Invalid selection.");
-    if (cell.age) return bad("Already harvested.");
+    if (cell.age) {
+      if (c.reharvestAfter === null) return bad("Already harvested.");
+      const ready = s.t - cell.age + delay;
+      return bad(
+        ready > c.periods
+          ? "Unavailable for the rest of the game."
+          : `Ready in Period ${ready}.`,
+      );
+    }
     if (
       c.maxParcelsPerPeriod !== null &&
       selected.length >= c.maxParcelsPerPeriod
     )
       return bad("Period limit reached.");
+    // A zero green-up duration limits connectivity to this period alone.
     const group = new Set([i]);
     for (const k of group)
-      for (const j of graph[k]) if (selected.includes(j)) group.add(j);
+      for (const j of graph[k]) {
+        const age = s.cells[j].age;
+        if (selected.includes(j) || (age > 0 && age <= c.greenUpDuration))
+          group.add(j);
+      }
     if (group.size * c.parcelArea > c.maxConnectedArea)
       return bad(
         `Maximum ${Math.floor(c.maxConnectedArea / c.parcelArea)} connected parcels.`,
         [...group],
       );
   }
-  // A new period clears adjacency constraints. Before the last period,
+  // In the public game a new period clears adjacency constraints. Before the last period,
   // any uncut parcel can therefore still be taken later.
   function exhausted(s: ReturnType<typeof state>, selected: number[]) {
+    // The seven-period game keeps its original manual confirmation.
+    if (c.reharvestAfter !== null) return false;
     if (s.t < c.periods)
       return !s.cells.some(
         (cell, i) => c.forest[i] && !cell.age && !selected.includes(i),
@@ -95,6 +121,7 @@ export function engine(
   return { state, issue, exhausted, validate, replay, graph };
 }
 export const rules = engine();
+export const current = { C, rules };
 export const toggle = (history: Plan, i: number) => {
   const last = history.at(-1) ?? [];
   return [

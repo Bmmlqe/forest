@@ -58,11 +58,11 @@ function simulate(forest: number[], capacity: number | null, strategy: string) {
             t ===
             ((Math.floor(i / C.columns) + (i % C.columns)) % 2
               ? C.periods
-              : C.periods - 1),
+              : C.periods - C.greenUpDuration - 1),
         ),
       );
     if (strategy === "lookahead") {
-      const early = C.periods - 1;
+      const early = C.periods - C.greenUpDuration - 1;
       // Preserve the final round for the complement of an early, high-value partition.
       if (t < early) row = [];
       else if (t === early) {

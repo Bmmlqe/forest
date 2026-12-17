@@ -103,33 +103,49 @@ test("three-period game, permanent cuts, recovery, replay and public QR", async 
     jsQR(new Uint8ClampedArray(png.data), png.width, png.height)?.data,
   ).toEqual(page.url());
 });
-test("retired routes return 404", async ({ request }) => {
-  for (const url of [
-    "/legacy",
-    "/api/legacy/leaderboard",
-    "/sitemap.xml",
-    "/unknown",
-  ]) {
-    expect((await request.get(url)).status()).toBe(404);
+test("direct routes isolate recovery, including old browser keys", async ({
+  page,
+  request,
+}) => {
+  const legacy = await page.goto("/legacy");
+  expect(legacy?.headers()["x-robots-tag"]).toContain("noindex");
+  await page.getByPlaceholder("Your name").fill("Taylor");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await page.locator(".board button").nth(0).click();
+  expect(await page.evaluate(() => localStorage.getItem("game"))).toBeTruthy();
+  const main = await page.goto("/");
+  expect(main?.headers()["x-robots-tag"]).toBeUndefined();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await page.locator(".board button").nth(3).click();
+  for (const [url, periods, score] of [
+    ["/legacy", 7, 5],
+    ["/", 3, 1],
+  ] as const) {
+    await page.goto(url);
+    await expect(page.locator("header")).toContainText(
+      "Period 1 of " + periods,
+    );
+    await expect(page.locator(".score")).toHaveText(String(score));
   }
-  expect(
-    (
-      await request.post("/api/legacy/games", { data: { name: "No game" } })
-    ).status(),
-  ).toBe(404);
+  expect((await request.get("/sitemap.xml")).status()).toBe(404);
+  expect((await request.get("/unknown")).status()).toBe(404);
 });
-
-test("server validates periods and completes exactly once", async ({
+test("server uses separate leaderboards, histories and limits for one identity", async ({
   request,
   playwright,
 }) => {
-  const game = await (
-    await request.post("/api/games", {
-      data: { name: "Current", scenarioVersion: "forest-v4" },
-    })
-  ).json();
+  const start = async (prefix: string, name: string) =>
+    (
+      await request.post(prefix + "/games", {
+        data: { name, scenarioVersion: "forest-v4" },
+      })
+    ).json();
+  const game = await start("/api", "Current");
+  const old = await start("/api/legacy", "Previous");
   expect(game.scenarioVersion).toBe("forest-v5");
+  expect(old.scenarioVersion).toBe("forest-v4");
   const main = "/api/games/" + game.id;
+  const backup = "/api/legacy/games/" + old.id;
   const stranger = await playwright.request.newContext({
     baseURL: "http://localhost:8787",
   });
@@ -137,6 +153,11 @@ test("server validates periods and completes exactly once", async ({
   await stranger.dispose();
   const post = (path: string, period: number, row: number[]) =>
     request.post(path + "/periods", { data: { period, row, score: 999 } });
+  for (const path of ["/api/legacy/games/" + game.id, "/api/games/" + old.id]) {
+    expect((await request.get(path)).status()).toBe(404);
+    expect((await request.get(path + "/replay")).status()).toBe(404);
+    expect((await post(path, 1, [3])).status()).toBe(404);
+  }
   expect((await post(main, 1, [0, 8, 16])).status()).toBe(422);
   expect((await post(main, 1, [0, 1])).status()).toBe(200);
   expect((await post(main, 2, [0])).status()).toBe(422);
@@ -148,16 +169,26 @@ test("server validates periods and completes exactly once", async ({
     expect((await res.json()).score).toBe(24);
   expect((await post(main, 4, [])).ok()).toBe(false);
   expect((await post(main, 3, [4])).status()).toBe(409);
+  expect((await post(backup, 1, [0, 1])).status()).toBe(200);
+  expect((await post(backup, 2, [2])).status()).toBe(422);
+  for (let t = 2; t <= 7; t++)
+    expect((await post(backup, t, t === 4 ? [0] : [])).ok()).toBe(true);
   for (const window of ["hour", "all"]) {
-    const res = await request.get("/api/leaderboard?window=" + window);
-    expect((await res.json()).own).toMatchObject({
-      name: "Current",
-      score: 24,
-    });
+    for (const [prefix, name, score] of [
+      ["/api", "Current", 24],
+      ["/api/legacy", "Previous", 10],
+    ]) {
+      const res = await request.get(prefix + "/leaderboard?window=" + window);
+      expect((await res.json()).own).toMatchObject({ name, score });
+    }
   }
-  expect(
-    (await request.post("/api/presenter", { data: { key: "wrong" } })).status(),
-  ).toBe(403);
+  for (const prefix of ["/api", "/api/legacy"]) {
+    expect(
+      (
+        await request.post(prefix + "/presenter", { data: { key: "wrong" } })
+      ).status(),
+    ).toBe(403);
+  }
 });
 
 test("only the final blocked selection ends play, even with standing trees", async ({

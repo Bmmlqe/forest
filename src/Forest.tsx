@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, type ReactNode } from "react";
-import { C, rules, type Plan } from "../shared/engine";
+import { C, rules } from "./scenario";
+import { type Plan } from "../shared/engine";
 const paths = {
   info: "M12 11v6 M12 7v.35 M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0",
   undo: "M9 5l-6 6 6 6 M3 11h11q7 0 7 8",
@@ -134,15 +135,17 @@ const Parcel = memo(function Parcel({
   review?: boolean;
 }) {
   const cut = chosen && !review;
-  const stumps = cut || age > 0;
+  const permanent = age > 0 && C.reharvestAfter === null;
+  const regrown = !permanent && age > C.greenUpDuration;
+  const stumps = cut || (age > 0 && !regrown);
   return (
     <button
       type="button"
       disabled={!tap}
       onClick={() => tap?.(i)}
-      aria-label={`Parcel ${i + 1}, ${age ? "already harvested" : trees + (trees === 1 ? " tree" : " trees")}`}
+      aria-label={`Parcel ${i + 1}, ${permanent ? "already harvested" : regrown ? "sapling, still growing" : age ? "stumps, regrowing" : trees + (trees === 1 ? " tree" : " trees")}`}
       aria-pressed={chosen}
-      className={`tile tone${(i * 13) % 5} ${age ? "spent" : ""} ${chosen ? (review ? "marked" : "cut") : ""} ${bad ? "bad" : ""}`}
+      className={`tile tone${(i * 13) % 5} ${permanent ? "spent" : regrown ? "regrown" : age ? "old" : ""} ${chosen ? (review ? "marked" : "cut") : ""} ${bad ? "bad" : ""}`}
     >
       {spots[trees].map(([x, y], j) => {
         const v = (i * 17 + j * 7) % 11;
@@ -153,7 +156,7 @@ const Parcel = memo(function Parcel({
             style={{
               left: x + "%",
               top: y + "%",
-              width: "31%",
+              width: regrown ? "19%" : "31%",
               transform: `translate(-50%,-50%) rotate(${v - 5}deg)`,
               filter: v < 4 ? "hue-rotate(-12deg) brightness(1.09)" : undefined,
             }}
@@ -235,30 +238,71 @@ export function Modal({
   );
 }
 export function Help() {
+  if (C.reharvestAfter === null)
+    return (
+      <>
+        <h2>How to play</h2>
+        <p>Harvest as many trees as possible in {C.periods} periods.</p>
+        <p>Tap a parcel to harvest it. Tap again to undo.</p>
+        <p>
+          Each uncut parcel grows by one tree per period, up to five. Harvest
+          each parcel only once.
+        </p>
+        <p>
+          In each period, cut up to two connected parcels per group. Diagonals
+          count.
+        </p>
+        {[
+          ["XX", "Allowed"],
+          ["XXX", "Blocked"],
+          ["XX.XX", "Allowed"],
+          ["AAX", "Allowed"],
+        ].map(([s, label]) => (
+          <div className="example" key={s}>
+            {[...s].map((a, i) => (
+              <Parcel
+                key={i}
+                i={i}
+                trees={2}
+                age={+(a === "A")}
+                chosen={a === "X"}
+              />
+            ))}
+            <span>{label}</span>
+          </div>
+        ))}
+        <p>
+          Separate groups are allowed. Earlier cuts stay cleared and no longer
+          count toward the limit.
+        </p>
+        <p>
+          You can skip a period. The game ends automatically when no more cuts
+          are possible in the final period.
+        </p>
+      </>
+    );
+  return <BackupHelp />;
+}
+function BackupHelp() {
   return (
     <>
       <h2>How to play</h2>
       <p>Harvest as many trees as possible in {C.periods} periods.</p>
-      <p>Tap a parcel to harvest it. Tap again to undo.</p>
-      <p>
-        Each uncut parcel grows by one tree per period, up to five. Harvest each
-        parcel only once.
-      </p>
-      <p>
-        In each period, cut up to two connected parcels per group. Diagonals
-        count.
-      </p>
+      <p>Tap to harvest. Tap again to undo.</p>
+      <p>Trees grow by one each period, up to five.</p>
+      <p>At most two connected parcels can have stumps. Diagonals count.</p>
       {[
         ["XX", "Allowed"],
         ["XXX", "Blocked"],
         ["XX.XX", "Allowed"],
-        ["AAX", "Allowed"],
+        ["AX", "Allowed"],
+        ["AAX", "Blocked"],
       ].map(([s, label]) => (
         <div className="example" key={s}>
           {[...s].map((a, i) => (
             <Parcel
-              key={i}
               i={i}
+              key={i}
               trees={2}
               age={+(a === "A")}
               chosen={a === "X"}
@@ -267,13 +311,17 @@ export function Help() {
           <span>{label}</span>
         </div>
       ))}
+      <p>Stumps from the previous period still count.</p>
+      <div className="example">
+        <Parcel i={0} trees={4} chosen />
+        <Parcel i={0} trees={4} age={1} />
+        <Parcel i={0} trees={1} age={2} />
+        <Parcel i={0} trees={1} />
+        <span>Periods 1–4</span>
+      </div>
       <p>
-        Separate groups are allowed. Earlier cuts stay cleared and no longer
-        count toward the limit.
-      </p>
-      <p>
-        You can skip a period. The game ends automatically when no more cuts are
-        possible in the final period.
+        Cut in Period 1? A sapling appears in Period 3. Harvest it from Period 4
+        or let it grow.
       </p>
     </>
   );

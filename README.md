@@ -54,6 +54,14 @@ Vite bundles only the web client. Wrangler serves its assets and the API on one 
 
 A server-issued HttpOnly Secure SameSite cookie identifies the browser. Local storage remembers the nickname, last game ID and provisional undo history. Each game stores its harvest lists together as JSON. Conditional writes compare the previous history, so a retry of the same ordered row is safe. A conflicting submission needs a reload. Only the server calculates scores and completion times. Rankings use the highest eligible completed score per cookie, then earlier completion and game ID. Results show the player's best eligible ranks, even on a weaker replay. Nicknames need not be unique. Clearing browser data creates a new identity and loses recovery. Anonymous ranking cannot prevent new profiles or use of external solvers. Avoid personal information in nicknames. D1 retains games until the owner removes them.
 
+## Release and rollback
+
+The public game at the root uses forest-v5. The seven-period configuration stays in the legacy directory with its original forest-v4 identifier. Both routes use the same persistent identity. Game IDs, draft history, confirmed state, leaderboard windows, and presenter statistics stay separate. Browser storage retains the original keys for old sessions. There is no D1 migration or data reset for this change.
+
+The Worker serves the backup only at its exact private-by-convention path, sends an X-Robots-Tag noindex directive and provides no directory listing, sitemap or in-game link. Anyone with that address can play. The server selects the scenario from the API route, never from a browser-supplied score or version.
+
+To retire the backup, remove the legacy route and API branch in the Worker and Wrangler, the backup module and its tests, the backup help component, and the fallback solution binding. In src/scenario.ts keep current as the only scenario and retain the existing public storage prefix. No D1 deletion is needed.
+
 ## Test
 
 ```sh
@@ -83,7 +91,7 @@ The optional argument sets a time limit in seconds. CP-SAT uses binary x[i,t] an
 
 The ignored file `analysis/private/solution.json` contains the plan, score, upper bound, relative gap, status, elapsed seconds, parcels and per-period yields. Verification replays every row in TypeScript. The verified optimum for forest-v5 is **191 trees**, with zero gap, against 180 for highest value first. The unconstrained upper bound is 215. Multiple optimal schedules exist.
 
-For an exact classroom replay, save a private JSON array of three arrays of zero-based parcel indices. After solving, verify the alternative and use it to generate secrets. The verifier requires a proven optimum and checks the alternative's legality and score. The deployed example uses a 48-parcel plan with yields 57, 67 and 67.
+For an exact classroom replay, save a private JSON array of three arrays of zero-based parcel indices. After solving, verify the alternative and use it to generate secrets. The verifier requires a proven optimum and checks the alternative's legality and score. The deployed example uses a 48-parcel plan with yields 57, 67 and 67. The protected backup can use the prior solution saved as `analysis/private/legacy.json`.
 
 ```sh
 npm run verify -- analysis/private/classroom-plan.json

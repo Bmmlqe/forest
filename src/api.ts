@@ -1,10 +1,7 @@
-import { C } from "../shared/engine";
-function storageKey(key: string) {
-  return key === "name" ? key : C.scenarioVersion + ":" + key;
-}
+import { apiRoot, storageKey } from "./scenario";
 export async function api<T>(url: string, body?: unknown): Promise<T> {
   const res = await fetch(
-    "/api/" + url,
+    apiRoot + url,
     body === undefined
       ? {}
       : {

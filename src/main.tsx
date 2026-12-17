@@ -1,3 +1,4 @@
+import { C, rules, presenting } from "./scenario";
 import {
   useCallback,
   useLayoutEffect,
@@ -6,15 +7,7 @@ import {
   useState,
 } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  C,
-  rules,
-  nickname,
-  toggle,
-  undo,
-  type Game,
-  type Plan,
-} from "../shared/engine";
+import { nickname, toggle, undo, type Game, type Plan } from "../shared/engine";
 import { Board, Help, Icon, Modal, Pine, Score } from "./Forest";
 import { api, save, load } from "./api";
 import { Leaderboard, Replay, Presenter, Ranks } from "./League";
@@ -24,11 +17,7 @@ function App() {
   const [game, setGame] = useState<Game>(),
     [name, setName] = useState(load("name"));
   const [view, show] = useState(
-    location.pathname === "/presenter"
-      ? "presenter"
-      : load("game")
-        ? "restore"
-        : "home",
+    presenting ? "presenter" : load("game") ? "restore" : "home",
   );
   const [busy, setBusy] = useState(false),
     [modal, setModal] = useState(""),
