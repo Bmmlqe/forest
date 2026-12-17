@@ -7,9 +7,14 @@ const plan: Plan = result.plan;
 assert.equal(result.scenarioVersion, C.scenarioVersion);
 assert.equal(plan.length, C.periods);
 assert.equal(rules.replay(plan).score, result.score);
-assert.equal(plan.flat().length, result.parcels);
+assert.equal(new Set(plan.flat()).size, result.parcels);
+assert.equal(plan.flat().length, result.harvests);
 assert.deepEqual(
-  plan.map((row, t) => row.reduce((sum, i) => sum + rules.value(i, t + 1), 0)),
+  plan.map(
+    (_, t) =>
+      rules.state(plan.slice(0, t + 1)).score -
+      rules.state(plan.slice(0, t)).score,
+  ),
   result.trees,
 );
 if (result.status === "OPTIMAL") assert.equal(result.bound, result.score);

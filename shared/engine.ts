@@ -12,30 +12,40 @@ export function nickname(raw: unknown) {
 export function engine(
   c = C,
   graph = c.forest.map((_, i) =>
-    [
-      i - c.columns,
-      i + c.columns,
-      ...(i % c.columns ? [i - 1] : []),
-      ...(i % c.columns < c.columns - 1 ? [i + 1] : []),
-    ].filter((j) => c.forest[j] > 0),
+    c.forest.flatMap((trees, j) => {
+      const dx = Math.abs((i % c.columns) - (j % c.columns));
+      const dy = Math.abs(
+        Math.floor(i / c.columns) - Math.floor(j / c.columns),
+      );
+      const distance = c.includeDiagonals ? Math.max(dx, dy) : dx + dy;
+      return trees && distance === 1 ? [j] : [];
+    }),
   ),
 ) {
-  const value = (i: number, t: number) =>
-    Math.min(c.maxTrees, c.forest[i] + (t - 1) * c.growthPerPeriod);
+  function value(i: number, t: number, lastCut: number) {
+    const start = lastCut ? 1 : c.forest[i];
+    const years = lastCut ? Math.max(0, t - lastCut - c.reharvestAfter) : t - 1;
+    return Math.min(c.maxTrees, start + years * c.growthPerPeriod);
+  }
   function state(plan: Plan) {
-    const t = plan.length + 1,
-      cut = c.forest.map(() => 0);
+    const t = plan.length + 1;
+    const cut = c.forest.map(() => 0);
+    const stumps = c.forest.map(() => 0);
     let score = 0;
     plan.forEach((row, p) =>
       row.forEach((i) => {
+        stumps[i] = value(i, p + 1, cut[i]);
+        score += stumps[i];
         cut[i] = p + 1;
-        score += value(i, p + 1);
       }),
     );
-    const cells = c.forest.map((_, i) => ({
-      trees: value(i, cut[i] || t),
-      age: cut[i] ? t - cut[i] : 0,
-    }));
+    const cells = c.forest.map((_, i) => {
+      const elapsed = t - cut[i];
+      const age = cut[i] && elapsed < c.reharvestAfter ? elapsed : 0;
+      const trees =
+        age && age <= c.greenUpDuration ? stumps[i] : value(i, t, cut[i]);
+      return { trees, age };
+    });
     return { cells, t, score };
   }
   function issue(s: ReturnType<typeof state>, selected: number[], i: number) {
@@ -48,7 +58,14 @@ export function engine(
       selected.includes(i)
     )
       return bad("Invalid selection.");
-    if (cell.age) return bad("Already harvested.");
+    if (cell.age) {
+      const ready = s.t - cell.age + c.reharvestAfter;
+      return bad(
+        ready > c.periods
+          ? "Unavailable for the rest of the game."
+          : `Ready in Year ${ready}.`,
+      );
+    }
     if (
       c.maxParcelsPerPeriod !== null &&
       selected.length >= c.maxParcelsPerPeriod
@@ -85,7 +102,7 @@ export function engine(
     });
     return state(plan);
   }
-  return { state, issue, validate, replay, value, graph };
+  return { state, issue, validate, replay, graph };
 }
 export const rules = engine();
 export const toggle = (history: Plan, i: number) => {

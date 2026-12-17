@@ -141,7 +141,7 @@ const Parcel = memo(function Parcel({
       type="button"
       disabled={!tap}
       onClick={() => tap?.(i)}
-      aria-label={`Parcel ${i + 1}, ${regrown ? "saplings, already harvested" : age ? "stumps, already harvested" : trees + (trees === 1 ? " tree" : " trees")}`}
+      aria-label={`Parcel ${i + 1}, ${regrown ? "sapling, still growing" : age ? "stumps, regrowing" : trees + (trees === 1 ? " tree" : " trees")}`}
       aria-pressed={chosen}
       className={`tile tone${(i * 13) % 5} ${regrown ? "regrown" : age ? "old" : ""} ${chosen ? (review ? "marked" : "cut") : ""} ${bad ? "bad" : ""}`}
     >
@@ -242,7 +242,7 @@ export function Help() {
       <p>Harvest as many trees as possible in {C.periods} years.</p>
       <p>Tap to harvest. Tap again to undo.</p>
       <p>Trees grow by one each year, up to five.</p>
-      <p>At most two connected parcels can have stumps.</p>
+      <p>At most two connected parcels can have stumps. Diagonals count.</p>
       {[
         ["XX", "Allowed"],
         ["XXX", "Blocked"],
@@ -263,9 +263,18 @@ export function Help() {
           <span>{label}</span>
         </div>
       ))}
-      <p>Last year’s stumps still count. After that, small trees appear.</p>
-      <p>Harvest each parcel only once.</p>
-      <p>Diagonal parcels are not connected.</p>
+      <p>Last year’s stumps still count.</p>
+      <div className="example">
+        <Parcel i={0} trees={4} chosen />
+        <Parcel i={0} trees={4} age={1} />
+        <Parcel i={0} trees={1} age={2} />
+        <Parcel i={0} trees={1} />
+        <span>Years 1–4</span>
+      </div>
+      <p>
+        Cut in Year 1? A sapling appears in Year 3. Harvest it from Year 4 or
+        let it grow.
+      </p>
     </>
   );
 }

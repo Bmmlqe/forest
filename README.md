@@ -19,8 +19,8 @@ Inspired by Miguel Constantino, Isabel Martins and José G. Borges, “A New Mix
 The paper studies spatial harvest scheduling under area restrictions with an economic objective. The game keeps discrete choices over time and the importance of connected harvest areas. It replaces discounted timber value with tree counts, uses equal one-hectare parcels on a square lattice and gives every uncut parcel deterministic growth. There are no prices, discounting, individual management prescriptions or yield-flow targets. The two-year clear-cut window and the offline connected-triple formulation are educational simplifications. This implementation does not reproduce the paper's full formulation or experiments.
 
 - Every uncut parcel gains one tree each year up to five, even when a cut would exceed the area limit.
-- Each edge-connected group of stumps can occupy at most two parcels. Include this year's selections and last year's cuts. Diagonal parcels are independent.
-- Cut one parcel in year 1 and you can cut a neighbor in year 2. A third connected parcel would exceed the area limit. In year 3 the first parcel displays one small sapling per harvested tree on pale green ground. It no longer counts toward the limit. Each parcel can score only once.
+- A connected group of stumps can occupy at most two parcels. Shared edges and corners both count, including diagonal chains. Count the current selections together with last year's harvest.
+- A cut in year 1 leaves stumps through year 2. In year 3 a single sapling appears on pale green ground. It no longer counts toward the area limit and is still too young to cut. In year 4 it becomes one harvestable tree. Waiting until year 5 gives two trees. Each new cut restarts the same cycle.
 - An empty year is legal. Waiting increases potential yield and reduces the time available to work around restrictions.
 
 ## Local setup
@@ -78,25 +78,27 @@ umask 077
 python analysis/keys.py
 ```
 
-The optional argument sets a time limit in seconds. CP-SAT uses binary x[i,t] and maximizes the sum of x[i,t] times min(initial[i]+t−1,5) for one-based t. Each parcel is used at most once. Every connected triple has a center with two neighbors, so enumerating neighbor pairs covers lines and corners. Any larger connected set contains such a triple. For each triple and year, the total of all harvest indicators across the current and previous year cannot exceed two. This allows adjacent cuts in consecutive years and excludes any third parcel connected to the active pair. A configured global limit adds one inequality per year.
+The optional argument sets a time limit in seconds. CP-SAT uses binary x[i,t] and a choice of feasible harvest years for each parcel. Harvests must be at least three years apart. The first harvest yields min(initial[i]+t−1,5) for one-based t. After a cut in year s, the next harvest in year t yields min(1+t−s−3,5). Each feasible rotation has a fixed sum of yields. Linking the rotation variables to x lets the model maximize that sum while enforcing spatial restrictions.
 
-The ignored file `analysis/private/solution.json` contains the plan, score, upper bound, relative gap, status, elapsed seconds, parcels and per-year yields. Verification replays every row in TypeScript, checks the totals and adds the greedy score. Only OPTIMAL is labeled optimal. A time-limited feasible result is labeled best known. The chosen forest produced a proven score of **245**, with bound 245 and zero gap. Greedy scored 209, a difference of 36 trees.
+Every connected triple has a center with two neighbors, including diagonals. Any larger connected set contains such a triple. Across each pair of consecutive years, at most two harvests can occur in any connected triple. Each 2 × 2 square also has a redundant upper bound of two to help the solver. A configured global limit adds one inequality per year.
 
-See [simulation data](analysis/balance.json). The script compares three deterministic layouts and an eight-parcel cap. Randomized policies use 100 seeded runs each. The count heuristic takes the largest of a greedy row and 32 shuffled maximal rows. Lookahead evaluates early partitions and their late complements. The blocked metric counts temporarily unavailable uncut parcels averaged over years. Idle counts years with no legal first tap.
+The ignored file `analysis/private/solution.json` contains the plan, score, upper bound, relative gap, status, elapsed seconds, parcels and per-year yields. Verification replays every row in TypeScript, checks the totals and adds the greedy score. Only OPTIMAL is labeled optimal. A time-limited feasible result is labeled best known. The 120-second run for forest-v4 produced a verified feasible score of **279** with upper bound 307 and relative gap 10.04%. Optimality remains open. Greedy scored 271, a difference of eight trees. Runs may differ because the solver uses multiple threads.
+
+See [simulation data](analysis/balance.json). The script compares three deterministic layouts and an eight-parcel cap. Randomized policies use 100 seeded runs each. The count heuristic takes the largest of a greedy row and 32 shuffled maximal rows. Lookahead evaluates early partitions and their late complements. The blocked metric counts otherwise ready parcels blocked by adjacent stumps averaged over years. Idle counts years with no legal first tap.
 
 | Strategy on the selected forest | Mean score | Mean parcels | Mean idle years |
 | --- | ---: | ---: | ---: |
-| Highest value first | 209 | 49 | 4 |
-| Mature only | 245 | 49 | 1 |
-| Maximum count heuristic | 184.43 | 49 | 4.02 |
-| Skip first, then greedy | 233 | 49 | 3 |
-| Random | 184.45 | 44.74 | 0 |
-| Checkerboard in years 5 and 7 | 245 | 49 | 1 |
-| Partition lookahead | 245 | 49 | 1 |
+| Highest value first | 271 | 49 | 1 |
+| Mature only | 230 | 46 | 0 |
+| Maximum count heuristic | 219.57 | 41.68 | 1.57 |
+| Skip first, then greedy | 216 | 43 | 1 |
+| Random | 170.83 | 36.29 | 0 |
+| Checkerboard in years 5 and 7 | 150 | 30 | 1 |
+| Partition lookahead | 180 | 36 | 0.15 |
 
-The forest-v3 scenario keeps the 7 × 7 layout of forest-v2 and changes the effect of prior cuts. The shorter window makes the optimum easier to reach. All parcels are mature by year 5, so a checkerboard split across years 5 and 7 can always score 245 with unlimited capacity. The mature-only heuristic also reaches 245 on this layout. A cap of eight reduced greedy idle years to one and increased greedy yield to 240. Capacity remains unlimited.
+The forest-v4 scenario keeps the 7 × 7 layout and adds diagonal connectivity and repeated harvesting. Parcels count distinct sites. The simulation report also records the number of cuts including repeats. Greedy harvesting visits all 49 parcels with 65 cuts. The late checkerboard strategy suffers from diagonal connections and misses a chance to harvest regrowth. A cap of eight reduced greedy yield to 241. Capacity remains unlimited.
 
-Edit `shared/config.json` to change the forest or rules. Keep the row-major array length equal to rows times columns. Bump scenarioVersion whenever values or rules change to separate scores. Old games remain stored and cannot continue under new rules. The engine can accept a custom neighbor graph. The current SVG arrangements support one to five trees and the solver assumes a fully active rectangular grid with one harvest and a two-parcel area limit. Update these, the help text and test fixtures when changing those assumptions. Rerun analysis, verify and replace presenter secrets after scenario changes.
+Edit `shared/config.json` to change the forest or rules. Keep the row-major array length equal to rows times columns. Bump scenarioVersion whenever values or rules change to separate scores. Old games remain stored and cannot continue under new rules. The engine can accept a custom neighbor graph. The current SVG arrangements support one to five trees and the solver assumes a fully active rectangular grid with a two-parcel area limit. Update these, the help text and test fixtures when changing those assumptions. Rerun analysis, verify and replace presenter secrets after scenario changes.
 
 ## Deploy
 

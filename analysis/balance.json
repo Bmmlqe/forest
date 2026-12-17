@@ -55,66 +55,73 @@
     "results": [
       {
         "strategy": "greedy",
-        "mean": 209,
-        "best": 209,
-        "worst": 209,
+        "mean": 271,
+        "best": 271,
+        "worst": 271,
         "parcels": 49,
-        "blocked": 4.71,
-        "idle": 4
-      },
-      {
-        "strategy": "mature",
-        "mean": 245,
-        "best": 245,
-        "worst": 245,
-        "parcels": 49,
-        "blocked": 3,
+        "harvests": 65,
+        "blocked": 13.43,
         "idle": 1
       },
       {
+        "strategy": "mature",
+        "mean": 230,
+        "best": 230,
+        "worst": 230,
+        "parcels": 46,
+        "harvests": 46,
+        "blocked": 8.43,
+        "idle": 0
+      },
+      {
         "strategy": "maximum count",
-        "mean": 184.43,
-        "best": 193,
-        "worst": 177,
-        "parcels": 49,
-        "blocked": 3.97,
-        "idle": 4.02
+        "mean": 219.57,
+        "best": 241,
+        "worst": 193,
+        "parcels": 41.68,
+        "harvests": 70.52,
+        "blocked": 12.99,
+        "idle": 1.57
       },
       {
         "strategy": "wait one",
-        "mean": 233,
-        "best": 233,
-        "worst": 233,
-        "parcels": 49,
-        "blocked": 5,
-        "idle": 3
+        "mean": 216,
+        "best": 216,
+        "worst": 216,
+        "parcels": 43,
+        "harvests": 46,
+        "blocked": 14.29,
+        "idle": 1
       },
       {
         "strategy": "random",
-        "mean": 184.45,
-        "best": 212,
-        "worst": 154,
-        "parcels": 44.74,
-        "blocked": 4.24,
+        "mean": 170.83,
+        "best": 190,
+        "worst": 145,
+        "parcels": 36.29,
+        "harvests": 46.7,
+        "blocked": 11,
         "idle": 0
       },
       {
         "strategy": "checkerboard",
-        "mean": 245,
-        "best": 245,
-        "worst": 245,
-        "parcels": 49,
-        "blocked": 3.43,
+        "mean": 150,
+        "best": 150,
+        "worst": 150,
+        "parcels": 30,
+        "harvests": 30,
+        "blocked": 4.71,
         "idle": 1
       },
       {
         "strategy": "lookahead",
-        "mean": 245,
-        "best": 245,
-        "worst": 245,
-        "parcels": 49,
-        "blocked": 3.49,
-        "idle": 1
+        "mean": 180,
+        "best": 180,
+        "worst": 180,
+        "parcels": 36,
+        "harvests": 36,
+        "blocked": 4.16,
+        "idle": 0.15
       }
     ]
   },
@@ -174,66 +181,73 @@
     "results": [
       {
         "strategy": "greedy",
-        "mean": 204,
-        "best": 204,
-        "worst": 204,
+        "mean": 263,
+        "best": 263,
+        "worst": 263,
         "parcels": 49,
-        "blocked": 4.43,
-        "idle": 4
+        "harvests": 60,
+        "blocked": 14.14,
+        "idle": 2
       },
       {
         "strategy": "mature",
-        "mean": 245,
-        "best": 245,
-        "worst": 245,
-        "parcels": 49,
-        "blocked": 4.43,
+        "mean": 225,
+        "best": 225,
+        "worst": 225,
+        "parcels": 45,
+        "harvests": 45,
+        "blocked": 13.86,
         "idle": 0
       },
       {
         "strategy": "maximum count",
-        "mean": 186.25,
-        "best": 199,
-        "worst": 178,
-        "parcels": 49,
-        "blocked": 3.95,
-        "idle": 4
+        "mean": 222,
+        "best": 246,
+        "worst": 203,
+        "parcels": 41.07,
+        "harvests": 70.79,
+        "blocked": 12.98,
+        "idle": 1.53
       },
       {
         "strategy": "wait one",
-        "mean": 229,
-        "best": 229,
-        "worst": 229,
-        "parcels": 49,
-        "blocked": 4.29,
-        "idle": 3
+        "mean": 219,
+        "best": 219,
+        "worst": 219,
+        "parcels": 42,
+        "harvests": 49,
+        "blocked": 13.14,
+        "idle": 1
       },
       {
         "strategy": "random",
-        "mean": 184.16,
-        "best": 207,
-        "worst": 159,
-        "parcels": 44.92,
-        "blocked": 4.2,
-        "idle": 0
+        "mean": 172.02,
+        "best": 202,
+        "worst": 144,
+        "parcels": 35.8,
+        "harvests": 46.91,
+        "blocked": 10.74,
+        "idle": 0.01
       },
       {
         "strategy": "checkerboard",
-        "mean": 245,
-        "best": 245,
-        "worst": 245,
-        "parcels": 49,
-        "blocked": 3.43,
+        "mean": 150,
+        "best": 150,
+        "worst": 150,
+        "parcels": 30,
+        "harvests": 30,
+        "blocked": 4.71,
         "idle": 1
       },
       {
         "strategy": "lookahead",
-        "mean": 245,
-        "best": 245,
-        "worst": 245,
-        "parcels": 49,
-        "blocked": 3.51,
-        "idle": 1
+        "mean": 180,
+        "best": 180,
+        "worst": 180,
+        "parcels": 36,
+        "harvests": 36,
+        "blocked": 4.14,
+        "idle": 0.08
       }
     ]
   },
@@ -293,66 +307,73 @@
     "results": [
       {
         "strategy": "greedy",
-        "mean": 204,
-        "best": 204,
-        "worst": 204,
+        "mean": 261,
+        "best": 261,
+        "worst": 261,
         "parcels": 49,
-        "blocked": 4.71,
-        "idle": 4
+        "harvests": 62,
+        "blocked": 14.14,
+        "idle": 1
       },
       {
         "strategy": "mature",
-        "mean": 245,
-        "best": 245,
-        "worst": 245,
-        "parcels": 49,
-        "blocked": 3.71,
+        "mean": 240,
+        "best": 240,
+        "worst": 240,
+        "parcels": 48,
+        "harvests": 48,
+        "blocked": 11.86,
         "idle": 0
       },
       {
         "strategy": "maximum count",
-        "mean": 184.45,
+        "mean": 216.55,
+        "best": 236,
+        "worst": 197,
+        "parcels": 41.57,
+        "harvests": 70.54,
+        "blocked": 12.95,
+        "idle": 1.56
+      },
+      {
+        "strategy": "wait one",
+        "mean": 213,
+        "best": 213,
+        "worst": 213,
+        "parcels": 43,
+        "harvests": 48,
+        "blocked": 13.57,
+        "idle": 1
+      },
+      {
+        "strategy": "random",
+        "mean": 168.75,
         "best": 196,
-        "worst": 177,
-        "parcels": 49,
-        "blocked": 3.95,
-        "idle": 4.01
-      },
-      {
-        "strategy": "wait one",
-        "mean": 227,
-        "best": 227,
-        "worst": 227,
-        "parcels": 49,
-        "blocked": 4.57,
-        "idle": 3
-      },
-      {
-        "strategy": "random",
-        "mean": 183.34,
-        "best": 201,
-        "worst": 154,
-        "parcels": 44.87,
-        "blocked": 4.21,
-        "idle": 0
+        "worst": 141,
+        "parcels": 35.82,
+        "harvests": 46.52,
+        "blocked": 11.22,
+        "idle": 0.02
       },
       {
         "strategy": "checkerboard",
-        "mean": 245,
-        "best": 245,
-        "worst": 245,
-        "parcels": 49,
-        "blocked": 3.43,
+        "mean": 150,
+        "best": 150,
+        "worst": 150,
+        "parcels": 30,
+        "harvests": 30,
+        "blocked": 4.71,
         "idle": 1
       },
       {
         "strategy": "lookahead",
-        "mean": 245,
-        "best": 245,
-        "worst": 245,
-        "parcels": 49,
-        "blocked": 3.5,
-        "idle": 1
+        "mean": 180,
+        "best": 180,
+        "worst": 180,
+        "parcels": 36,
+        "harvests": 36,
+        "blocked": 4.16,
+        "idle": 0.08
       }
     ]
   },
@@ -412,47 +433,52 @@
     "results": [
       {
         "strategy": "greedy",
-        "mean": 240,
-        "best": 240,
-        "worst": 240,
-        "parcels": 48,
-        "blocked": 2.71,
-        "idle": 1
+        "mean": 241,
+        "best": 241,
+        "worst": 241,
+        "parcels": 46,
+        "harvests": 52,
+        "blocked": 11.86,
+        "idle": 0
       },
       {
         "strategy": "mature",
-        "mean": 240,
-        "best": 240,
-        "worst": 240,
-        "parcels": 48,
-        "blocked": 2.71,
-        "idle": 1
+        "mean": 230,
+        "best": 230,
+        "worst": 230,
+        "parcels": 46,
+        "harvests": 46,
+        "blocked": 9.43,
+        "idle": 0
       },
       {
         "strategy": "maximum count",
-        "mean": 240,
-        "best": 240,
-        "worst": 240,
-        "parcels": 48,
-        "blocked": 2.71,
-        "idle": 1
+        "mean": 229.12,
+        "best": 247,
+        "worst": 212,
+        "parcels": 42.18,
+        "harvests": 55.6,
+        "blocked": 11.85,
+        "idle": 0
       },
       {
         "strategy": "wait one",
-        "mean": 220,
-        "best": 220,
-        "worst": 220,
-        "parcels": 44,
-        "blocked": 2.86,
+        "mean": 212,
+        "best": 212,
+        "worst": 212,
+        "parcels": 41,
+        "harvests": 45,
+        "blocked": 13.57,
         "idle": 0
       },
       {
         "strategy": "random",
-        "mean": 185.48,
-        "best": 210,
-        "worst": 160,
-        "parcels": 43.14,
-        "blocked": 3.49,
+        "mean": 163.81,
+        "best": 189,
+        "worst": 133,
+        "parcels": 34.53,
+        "harvests": 43.73,
+        "blocked": 10.02,
         "idle": 0
       },
       {
@@ -461,7 +487,8 @@
         "best": 80,
         "worst": 80,
         "parcels": 16,
-        "blocked": 1.14,
+        "harvests": 16,
+        "blocked": 2.29,
         "idle": 0
       },
       {
@@ -470,7 +497,8 @@
         "best": 80,
         "worst": 80,
         "parcels": 16,
-        "blocked": 1.3,
+        "harvests": 16,
+        "blocked": 2.82,
         "idle": 0
       }
     ]

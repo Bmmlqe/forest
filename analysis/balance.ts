@@ -88,7 +88,8 @@ function simulate(forest: number[], capacity: number | null, strategy: string) {
   }
   return {
     score: r.state(plan).score,
-    parcels: plan.flat().length,
+    parcels: new Set(plan.flat()).size,
+    harvests: plan.flat().length,
     blocked: unavailable / C.periods,
     idle,
   };
@@ -113,6 +114,7 @@ const report = boards.map((forest, index) => {
       best: Math.max(...runs.map((r) => r.score)),
       worst: Math.min(...runs.map((r) => r.score)),
       parcels: mean("parcels"),
+      harvests: mean("harvests"),
       blocked: mean("blocked"),
       idle: mean("idle"),
     };

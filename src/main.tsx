@@ -39,7 +39,7 @@ function App() {
   const [history, historySet] = useState<Plan>([]);
   const plan = game?.plan ?? [],
     row = history.at(-1) ?? [],
-    { score, t } = rules.state(plan);
+    { score, t, cells } = rules.state(plan);
   const notify = useCallback((text: string, ids: number[] = []) => {
     clearTimeout(timer.current);
     clearTimeout(pulse.current);
@@ -214,7 +214,7 @@ function App() {
           <header>
             Year {t} of {C.periods}
             <Score
-              n={score + row.reduce((sum, i) => sum + rules.value(i, t), 0)}
+              n={score + row.reduce((sum, i) => sum + cells[i].trees, 0)}
             />
           </header>
           <Board plan={plan} row={row} tap={tap} conflicts={bad} />
